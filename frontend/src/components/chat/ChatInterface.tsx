@@ -2,24 +2,22 @@ import { useState, useRef, useEffect } from 'react'
 import { SendHorizonal, Loader2 } from 'lucide-react'
 
 import type { ChatMessage } from '../../types'
-import { aiApi, chatLogApi, type SearchResult } from '../../services/api'
+import { aiApi, chatLogApi, productApi, type SearchResult } from '../../services/api'
 import ChatHeader from './ChatHeader'
 import MessageBubble from './MessageBubble'
 import TypingIndicator from './TypingIndicator'
 
 const BASE_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:3000'
 
+const FALLBACK_PROMPTS = [
+  'Show me top products from the catalog',
+  'Help me choose the right item',
+  'Recommend the best deals available',
+]
+
 interface ChatInterfaceProps {
   onResults?: (query: string, results: SearchResult[]) => void
 }
-
-const SUGGESTED_PROMPTS = [
-  'Best running shoes',
-  'Budget laptops',
-  'Top headphones under ₹3000',
-  'Nike vs Adidas comparison',
-  'Best ANC headphones',
-]
 
 const WELCOME_MESSAGE: ChatMessage = {
   id: 'welcome',
@@ -32,6 +30,7 @@ const ChatInterface = ({ onResults }: ChatInterfaceProps) => {
   const [messages, setMessages] = useState<ChatMessage[]>([WELCOME_MESSAGE])
   const [inputValue, setInputValue] = useState('')
   const [isTyping, setIsTyping] = useState(false)
+  const [suggestedPrompts, setSuggestedPrompts] = useState<string[]>(FALLBACK_PROMPTS)
   const messagesEndRef = useRef<HTMLDivElement>(null)
   const inputRef = useRef<HTMLInputElement>(null)
   const sessionId = useRef(crypto.randomUUID())
@@ -39,6 +38,28 @@ const ChatInterface = ({ onResults }: ChatInterfaceProps) => {
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' })
   }, [messages, isTyping])
+
+  useEffect(() => {
+    productApi.list()
+      .then(products => {
+        if (!products.length) {
+          setSuggestedPrompts(FALLBACK_PROMPTS)
+          return
+        }
+
+        const categories = Array.from(new Set(products.map(p => p.category))).slice(0, 3)
+        const brands = Array.from(new Set(products.map(p => p.name.split(' ')[0]))).slice(0, 2)
+
+        const prompts = [] as string[]
+        if (categories[0]) prompts.push(`Top ${categories[0].toLowerCase()} products`)
+        if (categories[1]) prompts.push(`Best ${categories[1].toLowerCase()} under ₹15000`)
+        if (brands.length >= 2) prompts.push(`Compare ${brands[0]} vs ${brands[1]}`)
+        if (prompts.length === 0) prompts.push(...FALLBACK_PROMPTS)
+
+        setSuggestedPrompts(prompts)
+      })
+      .catch(() => setSuggestedPrompts(FALLBACK_PROMPTS))
+  }, [])
 
   const handleSend = async (text?: string) => {
     const query = (text ?? inputValue).trim()
@@ -187,7 +208,7 @@ const ChatInterface = ({ onResults }: ChatInterfaceProps) => {
         <div className="max-w-3xl mx-auto flex flex-col gap-3">
           {/* Suggested prompts */}
           <div className="flex flex-wrap gap-2">
-            {SUGGESTED_PROMPTS.map(p => (
+            {suggestedPrompts.map(p => (
               <button key={p} className="inline-flex items-center gap-1 px-3 py-1.25 rounded-full text-xs font-medium cursor-pointer border border-border-muted bg-surface-overlay text-text-muted transition-[background,color,border-color] duration-[0.12s] whitespace-nowrap select-none hover:bg-accent-blue-subtle hover:border-accent-blue hover:text-accent-blue-light" onClick={() => handleSend(p)}>
                 {p}
               </button>
@@ -202,7 +223,7 @@ const ChatInterface = ({ onResults }: ChatInterfaceProps) => {
               value={inputValue}
               onChange={e => setInputValue(e.target.value)}
               onKeyDown={handleKeyDown}
-              placeholder="Ask something like 'Best shoes under ₹5000'"
+              placeholder="Ask about any product, brand, or category"
               className="flex-1 bg-transparent border-none outline-none text-text-primary text-sm leading-snug"
             />
             <button

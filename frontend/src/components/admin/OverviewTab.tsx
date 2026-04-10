@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react'
 import { ArrowRight } from 'lucide-react'
 
-import type { AdminTab } from './types'
+import type { AdminTab } from '../../types'
 import StatCard from './StatCard'
 import Badge from '../shared/Badge'
 import Button from '../shared/Button'

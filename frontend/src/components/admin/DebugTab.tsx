@@ -1,13 +1,12 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { Search, Loader2 } from 'lucide-react'
 
-import { debugApi, type DebugResult } from '../../services/api'
+import { debugApi, productApi, type DebugResult } from '../../services/api'
 
-const EXAMPLE_QUERIES = [
-  'Best running shoes under ₹10,000',
-  'Top headphones under ₹3000',
-  'Lightweight laptop for students',
-  'Wireless earbuds with noise cancellation',
+const FALLBACK_QUERIES = [
+  'Search the product catalog',
+  'Find top recommendations for my needs',
+  'Compare popular products',
 ]
 
 const scoreColor = (score: number): string => {
@@ -17,11 +16,12 @@ const scoreColor = (score: number): string => {
 }
 
 const DebugTab = () => {
-  const [query,    setQuery]    = useState('')
-  const [results,  setResults]  = useState<DebugResult[] | null>(null)
+  const [query, setQuery] = useState('')
+  const [results, setResults] = useState<DebugResult[] | null>(null)
   const [searched, setSearched] = useState('')
-  const [loading,  setLoading]  = useState(false)
-  const [error,    setError]    = useState<string | null>(null)
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [suggestedQueries, setSuggestedQueries] = useState<string[]>(FALLBACK_QUERIES)
 
   const runSearch = async (q: string) => {
     const text = q.trim()
@@ -44,6 +44,28 @@ const DebugTab = () => {
     e.preventDefault()
     runSearch(query)
   }
+
+  useEffect(() => {
+    productApi.list()
+      .then(products => {
+        if (!products.length) {
+          setSuggestedQueries(FALLBACK_QUERIES)
+          return
+        }
+
+        const categories = Array.from(new Set(products.map(p => p.category))).slice(0, 3)
+        const brands = Array.from(new Set(products.map(p => p.name.split(' ')[0]))).slice(0, 2)
+
+        const queries: string[] = []
+        if (categories[0]) queries.push(`Top ${categories[0].toLowerCase()} products`)
+        if (categories[1]) queries.push(`Best ${categories[1].toLowerCase()} for everyday use`)
+        if (brands.length >= 2) queries.push(`Compare ${brands[0]} vs ${brands[1]}`)
+        if (!queries.length) queries.push(...FALLBACK_QUERIES)
+
+        setSuggestedQueries(queries)
+      })
+      .catch(() => setSuggestedQueries(FALLBACK_QUERIES))
+  }, [])
 
   return (
     <div className="flex-1 overflow-y-auto p-6 flex flex-col gap-5">
@@ -76,7 +98,7 @@ const DebugTab = () => {
 
       {/* Example query chips */}
       <div className="flex flex-wrap gap-2">
-        {EXAMPLE_QUERIES.map(q => (
+        {suggestedQueries.map(q => (
           <button
             key={q}
             onClick={() => { setQuery(q); runSearch(q) }}

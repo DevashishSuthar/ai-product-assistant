@@ -1,8 +1,8 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { LayoutDashboard, Package, Cpu, MessageSquare, Bug, Activity, Shield } from 'lucide-react'
 
-import { ADMIN_STATS } from '../../data/mockData'
-import type { AdminTab } from './types'
+import { adminApi, type AdminStats } from '../../services/api'
+import type { AdminTab } from '../../types'
 import OverviewTab from './OverviewTab'
 import ProductsTab from './ProductsTab'
 import EmbeddingsTab from './EmbeddingsTab'
@@ -19,6 +19,19 @@ const TABS: { id: AdminTab; label: string; icon: typeof LayoutDashboard }[] = [
 
 const AdminDashboard = () => {
   const [activeTab, setActiveTab] = useState<AdminTab>('overview')
+  const [stats, setStats] = useState<AdminStats | null>(null)
+  const [statusLabel, setStatusLabel] = useState('System Healthy')
+
+  useEffect(() => {
+    adminApi.getStats()
+      .then(data => {
+        setStats(data)
+        setStatusLabel(data.status === 'healthy' ? 'System Healthy' : 'System Degraded')
+      })
+      .catch(() => {
+        setStatusLabel('Status unavailable')
+      })
+  }, [])
 
   return (
     <div className="flex flex-1 bg-surface-base overflow-hidden">
@@ -51,9 +64,11 @@ const AdminDashboard = () => {
           <div className="px-3 py-2 rounded-lg bg-green-500/6 border border-green-500/15">
             <div className="flex items-center gap-2 mb-1">
               <Activity size={11} className="text-green-400 shrink-0" />
-              <span className="text-[11px] text-green-300 font-semibold">System Healthy</span>
+              <span className="text-[11px] text-green-300 font-semibold">{statusLabel}</span>
             </div>
-            <p className="text-[10px] text-text-disabled">Last sync: {ADMIN_STATS.lastSyncTime.split(' ').slice(-1)[0]}</p>
+            <p className="text-[10px] text-text-disabled">
+              Last sync: {stats ? 'just now' : 'Loading...'}
+            </p>
           </div>
         </div>
       </nav>

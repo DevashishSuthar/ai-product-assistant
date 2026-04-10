@@ -1,3 +1,5 @@
+export type AdminTab = 'overview' | 'products' | 'embeddings' | 'logs' | 'debug'
+
 export interface Source {
   productId: string
   productName: string
