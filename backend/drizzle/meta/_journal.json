@@ -1,0 +1,13 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1775820875398,
+      "tag": "0000_spooky_tattoo",
+      "breakpoints": true
+    }
+  ]
+}

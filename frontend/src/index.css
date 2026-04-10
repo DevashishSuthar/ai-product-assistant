@@ -1,0 +1,118 @@
+@import "tailwindcss";
+
+/* ─── Design System Tokens ─────────────────────────────────── */
+@theme {
+  /* ── Surfaces — pure neutral black, zero violet tint ── */
+  --color-surface-base:     #000000;   /* page background */
+  --color-surface-raised:   #0C0C0C;   /* sidebars, topnav, cards */
+  --color-surface-sunken:   #000000;   /* inset / recessed areas */
+  --color-surface-overlay:  #0C0C0C;   /* panels, inputs */
+  --color-surface-hover:    #141414;   /* row hover, elevated state */
+  --color-surface-elevated: #1A1A1A;   /* modals, dropdowns */
+
+  /* ── Borders — subtle neutral dark, no purple ── */
+  --color-border-subtle:  #1A1A1A;
+  --color-border-default: #202020;
+  --color-border-muted:   #1A1A1A;
+  --color-border-strong:  #7F00FF;   /* accent only */
+
+  /* ── Text ── */
+  --color-text-primary:   #F0F0F0;   /* headings, primary content */
+  --color-text-bright:    #FFFFFF;
+  --color-text-secondary: #A0A0A0;   /* body, muted descriptions */
+  --color-text-dim:       #888888;
+  --color-text-muted:     #888888;
+  --color-text-subtle:    #555555;   /* timestamps, labels */
+  --color-text-disabled:  #444444;   /* placeholders, disabled */
+  --color-text-faint:     #2E2E2E;   /* barely-visible hints */
+
+  /* ── Accent — violet, used only for interactive & branding ── */
+  --color-accent-blue:        #7F00FF;
+  --color-accent-blue-light:  #A78BCA;
+  --color-accent-blue-subtle: #7F00FF18;
+  --color-accent-hover:       #9B30FF;
+  --color-accent-border:      #7F00FF40;
+  --color-accent-glow:        #7F00FF33;
+  --color-accent-purple:      #7F00FF;
+  --color-accent-green:       #00E5A0;
+  --color-accent-amber:       #FFB830;
+  --color-accent-red:         #FF4D6A;
+
+  /* ── Type scale ── */
+  --font-size-2xs:  0.6875rem;
+  --font-size-xs:   0.75rem;
+  --font-size-sm:   0.8125rem;
+  --font-size-base: 0.875rem;
+  --font-size-md:   1rem;
+  --font-size-lg:   1.125rem;
+  --font-size-xl:   1.25rem;
+
+  /* ── Spacing extras ── */
+  --spacing-13: 3.25rem;
+  --spacing-55: 13.75rem;
+
+  /* ── Radius ── */
+  --radius-chip:  99px;
+  --radius-card:  12px;
+  --radius-panel: 10px;
+
+  /* ── Shadows — neutral black, glow only for accent elements ── */
+  --shadow-card:  0 1px 3px rgba(0, 0, 0, 0.5), 0 1px 8px rgba(0, 0, 0, 0.3);
+  --shadow-panel: 0 4px 24px rgba(0, 0, 0, 0.6);
+  --shadow-modal: 0 24px 60px rgba(0, 0, 0, 0.9);
+  --shadow-glow:  0 0 20px #7F00FF33;
+}
+
+/* ─── Base ─────────────────────────────────────────────────── */
+:root {
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  color-scheme: dark;
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+html, body {
+  height: 100%;
+  margin: 0;
+  background: #000000;
+  color: #F0F0F0;
+}
+
+#root {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+/* ─── Scrollbar ────────────────────────────────────────────── */
+::-webkit-scrollbar { width: 4px; height: 4px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: #222222; border-radius: 99px; }
+::-webkit-scrollbar-thumb:hover { background: #333333; }
+
+/* ─── Animations ───────────────────────────────────────────── */
+@keyframes typingBounce {
+  0%, 60%, 100% { transform: translateY(0); opacity: 0.35; }
+  30%           { transform: translateY(-5px); opacity: 1; }
+}
+.typing-dot {
+  animation: typingBounce 1.3s ease-in-out infinite;
+}
+.typing-dot:nth-child(2) { animation-delay: 0.15s; }
+.typing-dot:nth-child(3) { animation-delay: 0.3s; }
+
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(10px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.message-enter { animation: fadeUp 0.22s ease-out forwards; }
+
+@keyframes pulseDot {
+  0%, 100% { opacity: 1; }
+  50%       { opacity: 0.3; }
+}
+.pulse-dot { animation: pulseDot 2s ease-in-out infinite; }
