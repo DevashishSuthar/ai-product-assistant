@@ -1,11 +1,11 @@
 import { Router } from 'express';
-import * as controller from '../controllers/chatlog';
+import { listChatLogs, getChatLog, createChatLog, deleteChatLog } from '../controllers/chatlog';
 
 const router = Router();
 
-router.get('/',     controller.getAll);
-router.get('/:id',  controller.getById);
-router.post('/',    controller.create);
-router.delete('/:id', controller.remove);
+router.get('/',     listChatLogs);
+router.get('/:id',  getChatLog);
+router.post('/',    createChatLog);
+router.delete('/:id', deleteChatLog);
 
 export default router;

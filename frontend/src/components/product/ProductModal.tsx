@@ -32,13 +32,14 @@ const ProductModal = ({ product, onClose, currency = 'INR' }: { product: Product
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-[2px]"
       onClick={onClose}
     >
       <div
-        className="w-full max-w-sm overflow-hidden bg-surface-overlay border border-border-muted rounded-2xl"
+        className="relative w-full max-w-sm overflow-hidden bg-card shadow-modal"
         onClick={e => e.stopPropagation()}
       >
+        <span className="index-card-rule" aria-hidden="true" />
         {/* Image area */}
         <div
           className="flex items-center justify-center text-6xl h-35"
@@ -50,27 +51,27 @@ const ProductModal = ({ product, onClose, currency = 'INR' }: { product: Product
         <div className="p-5">
           <div className="flex items-start justify-between gap-2 mb-1">
             <div>
-              <p className="text-[11px] text-text-subtle mb-0.5">{product.brand} · {product.category}</p>
-              <h3 className="text-[17px] font-bold text-text-primary leading-[1.3]">{product.name}</h3>
+              <p className="text-2xs text-ink-faint mb-0.5">{product.brand}, {product.category}</p>
+              <h3 className="font-display text-lg font-semibold text-ink leading-tight">{product.name}</h3>
             </div>
             {product.badge && <Badge variant={product.badge} />}
           </div>
 
-          <p className="text-[13px] text-text-dim mt-2.5 mb-3">{product.description}</p>
+          <p className="text-[13px] text-ink-fade mt-2.5 mb-3">{product.description}</p>
 
-          <div className="flex items-baseline gap-2 mb-3">
-            <span className="text-[22px] font-bold text-text-primary">{formatPrice(product.price, currency)}</span>
+          <div className="rule-dashed border-t border-line pt-2.5 flex items-baseline gap-2 mb-3">
+            <span className="font-display text-2xl font-semibold text-ink">{formatPrice(product.price, currency)}</span>
             {product.originalPrice && (
               <>
-                <span className="text-sm text-text-subtle line-through">{formatPrice(product.originalPrice, currency)}</span>
-                <span className="text-xs text-red-500 font-semibold">-{discount}% off</span>
+                <span className="text-sm text-ink-faint line-through">{formatPrice(product.originalPrice, currency)}</span>
+                <span className="text-2xs text-stamp-red font-semibold">-{discount}% off</span>
               </>
             )}
           </div>
 
           <div className="flex items-center gap-2 mb-4">
             <StarRating rating={product.rating} />
-            <span className="text-xs text-text-muted">{product.rating} · {product.reviewCount.toLocaleString()} reviews</span>
+            <span className="text-2xs text-ink-fade">{product.rating} from {product.reviewCount.toLocaleString()} reviews</span>
           </div>
 
           <div className="flex gap-2">
@@ -78,7 +79,7 @@ const ProductModal = ({ product, onClose, currency = 'INR' }: { product: Product
               Close
             </Button>
             <button
-              className="flex-2 flex items-center justify-center gap-1.5 py-2 text-xs font-semibold rounded-lg text-white border-none cursor-pointer bg-accent-blue hover:bg-accent-hover transition-colors"
+              className="flex-2 flex items-center justify-center gap-1.5 py-2 text-xs font-semibold rounded-md text-void border-none cursor-pointer bg-lime hover:bg-lime-hover transition-colors"
             >
               <ShoppingCart size={13} /> Add to Cart
             </button>
@@ -89,4 +90,4 @@ const ProductModal = ({ product, onClose, currency = 'INR' }: { product: Product
   )
 }
 
-export default ProductModal
+export default ProductModal;

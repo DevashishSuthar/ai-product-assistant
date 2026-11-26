@@ -1,27 +1,40 @@
-import { Package } from 'lucide-react'
-import type { Source } from '../../types'
+import { useState } from 'react'
+import { ChevronDown } from 'lucide-react'
+import type { MessageSource } from '../../types'
 
-const SourcesPanel = ({ sources }: { sources: Source[] }) => {
+const SourcesPanel = ({ sources }: { sources: MessageSource[] }) => {
+  const [isOpen, setIsOpen] = useState(true)
+
+  if (!sources.length) return null
+
   return (
-    <div className="mt-2.5 px-2.5 py-2 bg-accent-blue-subtle border border-accent-border rounded-lg">
-      <p className="text-[11px] text-text-subtle font-semibold tracking-[0.05em] uppercase mb-1.5">Sources</p>
-      <div className="flex flex-col gap-1.5">
-        {sources.map(s => (
-          <div key={s.productId} className="flex items-center justify-between">
-            <span className="flex items-center gap-1.5 text-xs text-text-dim">
-              <Package size={11} className="text-text-subtle shrink-0" />
-              {s.productName}
-            </span>
+    <div className="mt-3">
+      <button
+        onClick={() => setIsOpen(!isOpen)}
+        aria-expanded={isOpen}
+        className="flex items-center gap-1 text-xs font-medium text-ink-fade hover:text-ink cursor-pointer bg-transparent border-none p-0"
+      >
+        Sources ({sources.length})
+        <ChevronDown size={12} aria-hidden="true" className={`transition-transform ${isOpen ? '' : '-rotate-90'}`} />
+      </button>
+
+      {isOpen && (
+        <div className="flex flex-wrap gap-1.5 mt-2">
+          {sources.map(s => (
             <span
-              className={`text-[11px] font-medium ${
-                s.score > 0.9 ? 'text-green-500' : s.score > 0.75 ? 'text-amber-500' : 'text-text-dim'
-              }`}
+              key={s.productId}
+              className="text-xs rounded-full bg-white/5 pl-2.5 pr-2 py-1 text-mist flex items-center gap-1.5"
             >
-              {Math.round(s.score * 100)}% match
+              {s.productName}
+              <span
+                className={`num ${s.score > 0.9 ? 'text-stamp-green' : s.score > 0.75 ? 'text-paper-kraft-darker' : 'text-ink-faint'}`}
+              >
+                {Math.round(s.score * 100)}%
+              </span>
             </span>
-          </div>
-        ))}
-      </div>
+          ))}
+        </div>
+      )}
     </div>
   )
 }

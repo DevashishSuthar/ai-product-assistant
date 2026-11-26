@@ -1,88 +1,95 @@
 import { useState, useEffect } from 'react'
-import { LayoutDashboard, Package, Cpu, MessageSquare, Bug, Activity, Shield } from 'lucide-react'
+import { LayoutDashboard, Package, Database, MessageSquare, Zap, Activity } from 'lucide-react'
 
-import { adminApi, type AdminStats } from '../../services/api'
-import type { AdminTab } from '../../types'
+import { adminService } from '../../services/admin'
+import type { AdminTab, AdminStats } from '../../types'
 import OverviewTab from './OverviewTab'
 import ProductsTab from './ProductsTab'
 import EmbeddingsTab from './EmbeddingsTab'
 import ChatLogsTab from './ChatLogsTab'
 import DebugTab from './DebugTab'
 
-const TABS: { id: AdminTab; label: string; icon: typeof LayoutDashboard }[] = [
-  { id: 'overview',   label: 'AI Overview',      icon: LayoutDashboard },
-  { id: 'products',   label: 'Products',          icon: Package         },
-  { id: 'embeddings', label: 'Embeddings',        icon: Cpu             },
-  { id: 'logs',       label: 'Chat Logs',         icon: MessageSquare   },
-  { id: 'debug',      label: 'Debug / Retrieval', icon: Bug             },
+const TABS: { id: AdminTab; label: string; description: string; icon: typeof LayoutDashboard }[] = [
+  { id: 'overview', label: 'Dashboard', description: 'System overview and metrics', icon: LayoutDashboard },
+  { id: 'products', label: 'Products', description: 'Manage product catalog', icon: Package },
+  { id: 'embeddings', label: 'AI Index', description: 'Vector embeddings status', icon: Database },
+  { id: 'logs', label: 'Chat logs', description: 'User conversations', icon: MessageSquare },
+  { id: 'debug', label: 'System Health', description: 'Retrieval & debugging', icon: Zap },
 ]
 
 const AdminDashboard = () => {
   const [activeTab, setActiveTab] = useState<AdminTab>('overview')
   const [stats, setStats] = useState<AdminStats | null>(null)
-  const [statusLabel, setStatusLabel] = useState('System Healthy')
+  const [statusLabel, setStatusLabel] = useState('Checking...')
 
   useEffect(() => {
-    adminApi.getStats()
+    adminService.getStats()
       .then(data => {
         setStats(data)
-        setStatusLabel(data.status === 'healthy' ? 'System Healthy' : 'System Degraded')
+        setStatusLabel(data.status === 'healthy' ? 'All Systems Operational' : 'Degraded Performance')
       })
       .catch(() => {
-        setStatusLabel('Status unavailable')
+        setStatusLabel('Status Unavailable')
       })
   }, [])
 
+  const currentTab = TABS.find(t => t.id === activeTab)
+
+  const healthy = stats?.status === 'healthy'
+
   return (
-    <div className="flex flex-1 bg-surface-base overflow-hidden">
-      {/* Sidebar */}
-      <nav className="w-55 bg-surface-raised border-r border-border-subtle px-3 py-5 shrink-0 flex flex-col gap-0.5">
-        <div className="px-3 pt-1 pb-4 mb-1 border-b border-border-subtle">
-          <div className="flex items-center gap-2 mb-0.5">
-            <Shield size={13} className="text-accent-blue" />
-            <p className="text-xs font-bold text-text-secondary tracking-[-0.01em]">Admin Panel</p>
-          </div>
-          <p className="text-[11px] text-text-disabled mt-px pl-[21px]">ai-product-assistant</p>
+    <div className="flex flex-col md:flex-row flex-1 min-h-0 bg-void overflow-hidden">
+      <nav
+        aria-label="Back office"
+        className="md:w-56 shrink-0 md:border-r border-b md:border-b-0 border-graphite px-3 py-2 md:py-4 flex md:flex-col gap-1 overflow-x-auto md:overflow-visible [scrollbar-width:none]"
+      >
+        <div className="hidden md:block px-2 pb-3 mb-1">
+          <p className="text-sm font-semibold text-ink">Back office</p>
+          <p className="text-xs text-ink-fade mt-0.5">Catalog, index and logs</p>
         </div>
 
         {TABS.map(({ id, label, icon: Icon }) => (
           <button
             key={id}
-            className={`flex items-center gap-2.5 w-full px-3 py-[9px] rounded-lg text-sm font-medium cursor-pointer transition-[background,color,box-shadow] duration-[0.12s] select-none ${
-              activeTab === id
-                ? 'bg-surface-elevated text-text-primary [box-shadow:inset_2px_0_0_#7F00FF]'
-                : 'text-text-muted hover:bg-surface-hover hover:text-text-secondary'
+            aria-current={activeTab === id ? 'page' : undefined}
+            className={`flex items-center gap-2.5 shrink-0 md:w-full px-3 py-2 rounded-md text-left cursor-pointer border-none whitespace-nowrap ${activeTab === id ? 'bg-white/10 text-ink' : 'bg-transparent text-ink-fade hover:bg-white/5 hover:text-mist'
             }`}
             onClick={() => setActiveTab(id)}
           >
-            <Icon size={15} />
-            {label}
+            <Icon size={14} className="shrink-0" aria-hidden="true" />
+            <span className="text-[13px] font-medium">{label}</span>
           </button>
         ))}
 
-        <div className="mt-auto pt-4 border-t border-border-subtle">
-          <div className="px-3 py-2 rounded-lg bg-green-500/6 border border-green-500/15">
+        <div className="hidden md:block mt-auto pt-4">
+          <div className="px-3 py-2.5 rounded-lg bg-carbon shadow-card">
             <div className="flex items-center gap-2 mb-1">
-              <Activity size={11} className="text-green-400 shrink-0" />
-              <span className="text-[11px] text-green-300 font-semibold">{statusLabel}</span>
+              <Activity size={12} className={healthy ? 'text-stamp-green' : 'text-paper-kraft-darker'} aria-hidden="true" />
+              <span className={`text-xs font-medium ${healthy ? 'text-stamp-green' : 'text-paper-kraft-darker'}`}>
+                {statusLabel}
+              </span>
             </div>
-            <p className="text-[10px] text-text-disabled">
-              Last sync: {stats ? 'just now' : 'Loading...'}
-            </p>
+            <p className="text-xs text-ink-faint">Updated: {stats ? 'just now' : 'loading…'}</p>
           </div>
         </div>
       </nav>
 
-      {/* Content */}
-      <div className="flex-1 overflow-hidden flex">
-        {activeTab === 'overview'   && <OverviewTab onNav={setActiveTab} />}
-        {activeTab === 'products'   && <ProductsTab />}
-        {activeTab === 'embeddings' && <EmbeddingsTab />}
-        {activeTab === 'logs'       && <ChatLogsTab />}
-        {activeTab === 'debug'      && <DebugTab />}
+      <div className="flex-1 min-w-0 min-h-0 overflow-hidden flex flex-col">
+        <div className="px-4 sm:px-6 py-4 border-b border-graphite">
+          <h2 className="text-base font-semibold text-ink tracking-[-0.02em]">{currentTab?.label}</h2>
+          <p className="text-xs text-ink-fade mt-0.5">{currentTab?.description}</p>
+        </div>
+
+        <div className="flex-1 overflow-hidden">
+          {activeTab === 'overview' && <OverviewTab onNav={setActiveTab} />}
+          {activeTab === 'products' && <ProductsTab />}
+          {activeTab === 'embeddings' && <EmbeddingsTab />}
+          {activeTab === 'logs' && <ChatLogsTab />}
+          {activeTab === 'debug' && <DebugTab />}
+        </div>
       </div>
     </div>
   )
 }
 
-export default AdminDashboard
+export default AdminDashboard;
