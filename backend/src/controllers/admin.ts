@@ -1,32 +1,37 @@
 import type { Request, Response } from 'express';
 import * as service from '../services/admin';
+import logger from '../configs/logger';
 
-export const getStats = async (_req: Request, res: Response): Promise<void> => {
+export const getAdminStats = async (_req: Request, res: Response): Promise<void> => {
   try {
     const stats = await service.getAdminStats();
     res.json(stats);
   } catch (error) {
-    console.error('Error fetching admin stats:', error);
+    logger.error(error, 'Error fetching admin stats');
     res.status(500).json({ error: 'Failed to fetch stats' });
   }
 };
 
-export const getEmbeddings = async (_req: Request, res: Response): Promise<void> => {
+export const getEmbeddingsList = async (_req: Request, res: Response): Promise<void> => {
   try {
     const list = await service.getEmbeddingsList();
     res.json(list);
   } catch (error) {
-    console.error('Error fetching embeddings list:', error);
+    logger.error(error, 'Error fetching embeddings list');
     res.status(500).json({ error: 'Failed to fetch embeddings' });
   }
 };
 
-export const reindex = async (_req: Request, res: Response): Promise<void> => {
+export const reindexAll = async (_req: Request, res: Response): Promise<void> => {
   try {
     const result = await service.reindexAll();
     res.json(result);
   } catch (error) {
-    console.error('Error during reindex:', error);
+    if (error instanceof service.ReindexInProgressError) {
+      res.status(409).json({ error: 'A re-index is already running' });
+      return;
+    }
+    logger.error(error, 'Error during reindex');
     res.status(500).json({ error: 'Reindex failed' });
   }
 };
