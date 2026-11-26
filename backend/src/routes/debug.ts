@@ -1,8 +1,9 @@
 import { Router } from 'express';
-import * as controller from '../controllers/debug';
+import { debugRetrieval } from '../controllers/debug';
+import { aiLimiter } from '../middleware/rateLimit';
 
 const router = Router();
 
-router.post('/retrieval', controller.retrieval);
+router.post('/retrieval', aiLimiter(), debugRetrieval);
 
 export default router;
