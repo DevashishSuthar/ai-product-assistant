@@ -1,73 +1,73 @@
-# React + TypeScript + Vite
+# 🤖 NexCart — AI Product Assistant
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+A sleek, dark glassmorphism AI-powered product assistant built with **React 18** and **Tailwind CSS v4**.
 
-Currently, two official plugins are available:
+![NexCart Preview](https://img.shields.io/badge/React-18-61DAFB?style=flat&logo=react) ![Tailwind](https://img.shields.io/badge/Tailwind-v4-38BDF8?style=flat&logo=tailwindcss) ![Vite](https://img.shields.io/badge/Vite-5-646CFF?style=flat&logo=vite)
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## ✨ Features
 
-## React Compiler
+- **🧠 AI Chat** — Intelligent product Q&A with contextual recommendations
+- **🛍️ Product Grid** — Browse 248+ products with real-time search & category filters
+- **⚖️ Compare Panel** — Side-by-side spec comparison for up to 3 products
+- **🎨 Dark Glassmorphism UI** — Animated particle background, glowing accents, glass cards
+- **📱 Responsive** — Collapsible sidebar, works on all screen sizes
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## 🚀 Quick Start
 
-## Expanding the ESLint configuration
+```bash
+# Install dependencies
+npm install
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
+# Start dev server
+npm run dev
 
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+# Build for production
+npm run build
 ```
 
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
+## 🗂️ Project Structure
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
-
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
 ```
+src/
+├── components/
+│   ├── Sidebar.jsx          # Collapsible nav sidebar
+│   ├── ChatPanel.jsx        # AI chat interface
+│   ├── ProductGrid.jsx      # Product listing with filters
+│   ├── ComparePanel.jsx     # Side-by-side comparison
+│   ├── SearchBar.jsx        # Global search input
+│   └── ParticleBackground.jsx  # Ambient canvas animation
+├── data/
+│   └── products.js          # Product catalog & AI responses
+├── App.jsx                  # Root layout & state
+├── main.jsx                 # Entry point
+└── index.css                # Tailwind v4 + custom styles
+```
+
+## 🛠️ Tech Stack
+
+| Tool | Version | Purpose |
+|------|---------|---------|
+| React | 18.3 | UI framework |
+| Tailwind CSS | v4 | Utility-first styling |
+| Vite | 5 | Build tool & dev server |
+| Lucide React | 0.383 | Icon library |
+
+## 🎨 Design System
+
+- **Background:** `#080b14` — deep space navy
+- **Primary accent:** Violet `#8b5cf6` → Indigo `#6366f1`
+- **Secondary accent:** Cyan `#06b6d4`
+- **Glass surfaces:** `bg-white/[0.03]` with `backdrop-blur-xl`
+- **Borders:** `border-white/8` — `border-white/20`
+- **Font:** Inter (system-ui fallback)
+
+## 📸 Sections
+
+### AI Chat
+Type any product query and get intelligent responses with product chips. Supports quick suggestion pills.
+
+### Products
+Filter by category, sort by price/rating, add to cart, and add to compare with one click.
+
+### Compare
+Select up to 3 products and view a detailed spec-by-spec breakdown with best-value highlights.
