@@ -8,6 +8,13 @@
       "when": 1775820875398,
       "tag": "0000_spooky_tattoo",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1795606835805,
+      "tag": "0001_embedding_status",
+      "breakpoints": true
     }
   ]
 }
