@@ -7,17 +7,17 @@ const StarRating = ({ rating }: { rating: number }) => {
         return (
           <svg
             key={i}
-            width="12"
-            height="12"
+            width="11"
+            height="11"
             viewBox="0 0 24 24"
-            fill={filled ? '#f59e0b' : half ? 'url(#half)' : 'none'}
-            stroke="#f59e0b"
+            fill={filled ? '#A9803F' : half ? 'url(#half)' : 'none'}
+            stroke="#A9803F"
             strokeWidth="1.5"
           >
             {half && (
               <defs>
                 <linearGradient id="half">
-                  <stop offset="50%" stopColor="#f59e0b" />
+                  <stop offset="50%" stopColor="#A9803F" />
                   <stop offset="50%" stopColor="transparent" />
                 </linearGradient>
               </defs>
@@ -30,4 +30,4 @@ const StarRating = ({ rating }: { rating: number }) => {
   )
 }
 
-export default StarRating
+export default StarRating;

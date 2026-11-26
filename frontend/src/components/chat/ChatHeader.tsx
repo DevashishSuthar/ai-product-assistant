@@ -1,30 +1,27 @@
 import { Sparkles, Trash2 } from 'lucide-react'
 
-const ChatHeader = () => {
-  return (
-    <div className="px-5 py-3.5 border-b border-border-subtle bg-surface-raised flex items-center justify-between shrink-0">
-      <div className="flex items-center gap-3">
-        <div className="flex items-center justify-center rounded-xl w-9 h-9 bg-accent-blue">
-          <Sparkles size={16} className="text-white" />
-        </div>
-        <div>
-          <h1 className="text-[15px] font-bold text-text-primary tracking-[-0.01em]">
-            AI Shopping Assistant
-          </h1>
-          <div className="flex items-center gap-1.5">
-            <div className="pulse-dot rounded-full w-1.5 h-1.5 bg-green-500" />
-            <span className="text-[11px] text-text-subtle">Online · Powered by GPT-4o</span>
-          </div>
-        </div>
+const ChatHeader = ({ onClear }: { onClear: () => void }) => (
+  <div className="px-5 h-14 flex items-center justify-between border-b border-graphite shrink-0">
+    <div className="flex items-center gap-3">
+      <div className="flex items-center justify-center w-8 h-8 rounded-md bg-white/5 text-lime" aria-hidden="true">
+        <Sparkles size={15} />
       </div>
-      <div className="flex items-center gap-2">
-        <button className="flex items-center gap-1.5 bg-surface-overlay border border-border-default text-text-muted text-[11px] px-2.5 py-1.5 rounded-lg cursor-pointer font-medium hover:text-text-secondary hover:border-border-strong transition-colors">
-          <Trash2 size={11} />
-          Clear chat
-        </button>
+      <div>
+        <h1 className="text-sm font-semibold text-ink leading-tight">Product assistant</h1>
+        <p className="flex items-center gap-1.5 text-xs text-ink-fade">
+          <span className="pulse-dot w-1.5 h-1.5 rounded-full bg-stamp-green" />
+          Online
+        </p>
       </div>
     </div>
-  )
-}
+    <button
+      onClick={onClear}
+      className="flex items-center gap-1.5 text-xs text-ink-fade hover:text-ink hover:bg-white/5 px-2.5 py-1.5 rounded-md cursor-pointer bg-transparent border-none"
+    >
+      <Trash2 size={12} aria-hidden="true" />
+      Clear
+    </button>
+  </div>
+)
 
 export default ChatHeader

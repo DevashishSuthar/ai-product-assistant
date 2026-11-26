@@ -14,29 +14,23 @@ const MessageBubble = ({ message }: { message: ChatMessage }) => {
 
   if (isUser) {
     return (
-      <div className="message-enter flex justify-end gap-2">
-        <div className="max-w-[75%]">
-          <div className="bg-accent-blue rounded-tl-[14px] rounded-tr-[14px] rounded-bl-[14px] rounded-br-sm px-3.5 py-2.5">
-            <p className="text-sm text-white leading-[1.55]">{message.content}</p>
-          </div>
-          <p className="text-[11px] text-text-disabled text-right mt-0.5">{timeStr}</p>
+      <div className="flex flex-col items-end message-user">
+        <div className="max-w-[85%] rounded-xl rounded-br-md bg-white/[0.07] px-3.5 py-2.5">
+          <p className="text-sm text-ink leading-[1.55] whitespace-pre-wrap break-words">{message.content}</p>
         </div>
+        <time className="text-xs text-ink-faint mt-1 num">{timeStr}</time>
       </div>
     )
   }
 
   return (
-    <div className="message-enter flex gap-2.5 items-start">
+    <div className="flex gap-2.5 items-start message-ai">
       <AIAvatar />
-      <div className="max-w-[82%]">
-        <div className="bg-surface-hover border border-border-default rounded-tl-sm rounded-tr-[14px] rounded-bl-[14px] rounded-br-[14px] px-3.5 py-2.5">
-          <MessageContent content={message.content} />
-        </div>
-        {message.sources && message.sources.length > 0 && (
-          <SourcesPanel sources={message.sources} />
-        )}
+      <div className="min-w-0 flex-1 pt-0.5">
+        <MessageContent content={message.content} />
         {message.reasoning && <ReasoningPanel reasoning={message.reasoning} />}
-        <p className="text-[11px] text-text-disabled mt-0.5">{timeStr}</p>
+        {message.sources && message.sources.length > 0 && <SourcesPanel sources={message.sources} />}
+        <time className="block text-xs text-ink-faint mt-1.5 num">{timeStr}</time>
       </div>
     </div>
   )
