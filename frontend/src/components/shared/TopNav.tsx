@@ -1,10 +1,10 @@
-import { MessageCircle, Settings2, Sparkles } from 'lucide-react'
+import { MessageCircle, Settings2 } from 'lucide-react'
 
 export type View = 'chat' | 'admin'
 
 const NAV_TABS: { id: View; label: string; icon: typeof MessageCircle }[] = [
-  { id: 'chat',  label: 'Chat',  icon: MessageCircle },
-  { id: 'admin', label: 'Admin', icon: Settings2     },
+  { id: 'chat', label: 'Storefront', icon: MessageCircle },
+  { id: 'admin', label: 'Back office', icon: Settings2 },
 ]
 
 interface TopNavProps {
@@ -14,40 +14,32 @@ interface TopNavProps {
 
 const TopNav = ({ view, setView }: TopNavProps) => {
   return (
-    <header className="bg-surface-raised border-b border-border-subtle px-6 h-13 flex items-center justify-between shrink-0 z-10">
-      {/* Logo */}
+    <header className="h-14 px-4 sm:px-6 flex items-center justify-between shrink-0 z-10 border-b border-graphite bg-void">
       <div className="flex items-center gap-2.5">
-        <div className="w-7 h-7 bg-accent-blue rounded-[7px] flex items-center justify-center">
-          <Sparkles size={14} className="text-white" />
-        </div>
-        <span className="text-sm font-bold text-text-primary tracking-[-0.02em]">
-          product<span className="text-accent-blue-light">sense</span>
-          <span className="text-text-disabled font-normal">.ai</span>
-        </span>
+        <svg width="22" height="22" viewBox="0 0 32 32" aria-hidden="true">
+          <rect width="32" height="32" rx="8" fill="#e4f222" />
+          <path d="M9 23V9l14 14V9" fill="none" stroke="#08090a" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+        <span className="text-[15px] font-semibold text-ink tracking-[-0.02em]">NexCart</span>
       </div>
 
-      {/* Nav tabs */}
-      <nav className="flex items-center gap-1">
+      <nav aria-label="Primary" className="flex items-center gap-1 rounded-full bg-white/5 p-1">
         {NAV_TABS.map(({ id, label, icon: Icon }) => (
           <button
             key={id}
             onClick={() => setView(id)}
-            className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-[13px] font-medium cursor-pointer border-none transition-[background,color] duration-120 ${
-              view === id ? 'bg-surface-elevated text-text-primary' : 'bg-transparent text-text-subtle hover:text-text-secondary'
+            aria-current={view === id ? 'page' : undefined}
+            className={`flex items-center gap-1.5 rounded-full px-3 sm:px-4 py-1.5 text-[13px] font-medium cursor-pointer border-none ${
+              view === id ? 'bg-white text-void' : 'bg-transparent text-mist hover:text-ink'
             }`}
           >
-            <Icon size={14} />
-            {label}
+            <Icon size={13} aria-hidden="true" />
+            <span className="max-[380px]:sr-only">{label}</span>
           </button>
         ))}
       </nav>
 
-      {/* Right side badge */}
-      <div className="flex items-center gap-1.5">
-        <div className="text-[11px] text-text-subtle bg-surface-overlay border border-border-default px-2.5 py-1 rounded-full">
-          Demo · v0.1
-        </div>
-      </div>
+      <span className="hidden sm:inline-flex w-[88px] justify-end text-xs text-ink-faint">Demo build</span>
     </header>
   )
 }

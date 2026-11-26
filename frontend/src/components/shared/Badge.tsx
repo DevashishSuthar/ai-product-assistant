@@ -15,17 +15,17 @@ interface BadgeConfig {
 
 const BADGE_MAP: Record<BadgeVariant, BadgeConfig> = {
   // Product labels
-  bestseller:  { icon: <Trophy size={10} />,   label: 'Bestseller', className: 'bg-amber-500/12 text-amber-500 border-amber-500/25' },
-  'top-rated': { icon: <Star size={10} />,      label: 'Top Rated',  className: 'bg-green-500/12 text-green-500 border-green-500/25' },
-  new:         { icon: <Sparkles size={10} />,  label: 'New',        className: 'bg-accent-blue-subtle text-accent-blue-light border-accent-border' },
-  sale:        { icon: <Tag size={10} />,        label: 'Sale',       className: 'bg-red-500/12   text-red-500   border-red-500/25'   },
+  bestseller: { icon: <Trophy size={9} />, label: 'Bestseller', className: 'text-paper-kraft-darker bg-paper-kraft/10' },
+  'top-rated': { icon: <Star size={9} />, label: 'Top Rated', className: 'text-stamp-green bg-stamp-green/10' },
+  new: { icon: <Sparkles size={9} />, label: 'New', className: 'text-stamp-blue bg-stamp-blue/10' },
+  sale: { icon: <Tag size={9} />, label: 'Sale', className: 'text-stamp-red bg-stamp-red/10' },
   // System status
-  indexed:  { icon: <Circle size={8} className="fill-current" />, label: 'Indexed',  className: 'bg-green-500/10 text-green-300 border-green-500/20' },
-  healthy:  { icon: <Circle size={8} className="fill-current" />, label: 'Healthy',  className: 'bg-green-500/10 text-green-300 border-green-500/20' },
-  pending:  { icon: <Clock size={10} />,                          label: 'Pending',  className: 'bg-amber-500/10 text-amber-300 border-amber-500/20' },
-  degraded: { icon: <AlertTriangle size={10} />,                  label: 'Degraded', className: 'bg-amber-500/10 text-amber-300 border-amber-500/20' },
-  failed:   { icon: <X size={10} />,                              label: 'Failed',   className: 'bg-red-500/10   text-red-300   border-red-500/20'   },
-  down:     { icon: <X size={10} />,                              label: 'Down',     className: 'bg-red-500/10   text-red-300   border-red-500/20'   },
+  indexed: { icon: <Circle size={7} className="fill-current" />, label: 'Indexed', className: 'text-stamp-green bg-stamp-green/10' },
+  healthy: { icon: <Circle size={7} className="fill-current" />, label: 'Healthy', className: 'text-stamp-green bg-stamp-green/10' },
+  pending: { icon: <Clock size={9} />, label: 'Pending', className: 'text-paper-kraft-darker bg-paper-kraft/10' },
+  degraded: { icon: <AlertTriangle size={9} />, label: 'Degraded', className: 'text-paper-kraft-darker bg-paper-kraft/10' },
+  failed: { icon: <X size={9} />, label: 'Failed', className: 'text-stamp-red bg-stamp-red/10' },
+  down: { icon: <X size={9} />, label: 'Down', className: 'text-stamp-red bg-stamp-red/10' },
 }
 
 interface BadgeProps {
@@ -36,7 +36,7 @@ const Badge = ({ variant }: BadgeProps) => {
   const { icon, label, className } = BADGE_MAP[variant]
   return (
     <span
-      className={`inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded-chip border font-semibold tracking-[0.04em] ${className}`}
+      className={`inline-flex items-center gap-1 text-2xs px-1.5 py-0.5 rounded-xs font-medium ${className}`}
     >
       {icon}
       {label}
