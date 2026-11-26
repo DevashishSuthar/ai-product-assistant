@@ -1,9 +1,12 @@
 import { Router } from 'express';
-import * as controller from '../controllers/ai';
+import { searchProducts, streamChatResponse } from '../controllers/ai';
+import { aiLimiter } from '../middleware/rateLimit';
 
 const router = Router();
 
-router.get('/search', controller.search);
-router.post('/chat', controller.chat);
+router.use(aiLimiter());
+
+router.get('/search', searchProducts);
+router.post('/chat', streamChatResponse);
 
 export default router;
