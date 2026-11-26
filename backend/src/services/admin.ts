@@ -1,27 +1,33 @@
 import { sql } from 'drizzle-orm';
-import { db } from '../configs/db';
-import { products, productEmbeddings } from '../models/index';
-import { generateEmbedding } from './embedding';
+import { db, pool } from '../configs/db';
+import logger from '../configs/logger';
+import { products } from '../models/index';
+import { EMBEDDING_DIMENSIONS, generateEmbedding } from './embedding';
+
+export class ReindexInProgressError extends Error {
+  constructor() {
+    super('A re-index is already running');
+  }
+}
 
 /**
- * Returns aggregate stats used on the AI Overview screen:
+ * Returns aggregate stats used on the AI Overview screen, based on products.embedding_status:
  *  - total products in the catalog
- *  - how many have been indexed (have at least one embedding row)
- *  - how many are still pending
+ *  - indexed / pending / failed counts
  *  - overall system health status
  */
 export const getAdminStats = async () => {
-  const [{ total }] = await db
-    .select({ total: sql`COUNT(*)::int` })
+  const [counts] = await db
+    .select({
+      total:   sql<number>`COUNT(*)::int`,
+      indexed: sql<number>`COUNT(*) FILTER (WHERE ${products.embeddingStatus} = 'indexed')::int`,
+      pending: sql<number>`COUNT(*) FILTER (WHERE ${products.embeddingStatus} = 'pending')::int`,
+      failed:  sql<number>`COUNT(*) FILTER (WHERE ${products.embeddingStatus} = 'failed')::int`,
+    })
     .from(products);
 
-  const [{ indexed }] = await db
-    .select({ indexed: sql`COUNT(DISTINCT ${productEmbeddings.productId})::int` })
-    .from(productEmbeddings);
-
-  const totalCount   = total   ?? 0;
-  const indexedCount = indexed ?? 0;
-  const pendingCount = totalCount - indexedCount;
+  const totalCount = counts?.total ?? 0;
+  const indexedCount = counts?.indexed ?? 0;
   const indexedPercent = totalCount > 0 ? Math.round((indexedCount / totalCount) * 100) : 0;
 
   let status;
@@ -32,8 +38,8 @@ export const getAdminStats = async () => {
   return {
     totalProducts:   totalCount,
     indexedProducts: indexedCount,
-    pendingProducts: pendingCount,
-    failedProducts:  0,            // no failure-tracking column yet
+    pendingProducts: counts?.pending ?? 0,
+    failedProducts:  counts?.failed ?? 0,
     indexedPercent,
     status,
   };
@@ -44,55 +50,68 @@ export const getAdminStats = async () => {
  * Used by the Embeddings tab table.
  */
 export const getEmbeddingsList = async () => {
-  const allProducts = await db
-    .select({ id: products.id, name: products.name, category: products.category })
+  const rows = await db
+    .select({
+      id:             products.id,
+      name:           products.name,
+      category:       products.category,
+      status:         products.embeddingStatus,
+      error:          products.embeddingError,
+      contentLength:  sql<number | null>`(SELECT MAX(LENGTH(pe.content))::int FROM product_embeddings pe WHERE pe.product_id = "products"."id")`,
+    })
     .from(products);
 
-  // One row per product — grab the content length of the latest embedding
-  const contentRows = await db
-    .select({
-      productId:     productEmbeddings.productId,
-      contentLength: sql`MAX(LENGTH(${productEmbeddings.content}))::int`,
-    })
-    .from(productEmbeddings)
-    .groupBy(productEmbeddings.productId);
-
-  const contentMap = new Map(contentRows.map(r => [r.productId, r.contentLength]));
-
-  return allProducts.map(p => ({
+  return rows.map(p => ({
     productId:     p.id,
     productName:   p.name     ?? '—',
     category:      p.category ?? '—',
-    status:        contentMap.has(p.id) ? 'indexed' : 'pending',
-    dimensions:    contentMap.has(p.id) ? 768 : null,   // nomic-embed-text = 768-d
-    contentLength: contentMap.get(p.id) ?? null,
+    status:        p.status,
+    error:         p.error,
+    dimensions:    p.contentLength != null ? EMBEDDING_DIMENSIONS : null,
+    contentLength: p.contentLength ?? null,
   }));
 };
 
+// Arbitrary constant identifying the re-index lock in pg_advisory_lock
+const REINDEX_LOCK_KEY = 727401;
+
 /**
- * Deletes all existing embeddings and regenerates them for every product.
- * Called by the Re-index button.
+ * Regenerates embeddings for every product. Called by the Re-index button.
+ *
+ * Each product's embedding is replaced atomically (new vector is computed first, then the
+ * old row swapped), so a failure only affects that product.
+ *
+ * The "already running" guard is a Postgres advisory lock held on a dedicated connection,
+ * so it holds across multiple API instances and is released automatically if the process dies.
  */
 export const reindexAll = async () => {
-  const allProducts = await db.select().from(products);
+  const lockClient = await pool.connect();
+  try {
+    const { rows } = await lockClient.query('SELECT pg_try_advisory_lock($1) AS locked', [REINDEX_LOCK_KEY]);
+    if (!rows[0].locked) throw new ReindexInProgressError();
 
-  // Wipe existing embeddings to avoid duplicates
-  await db.delete(productEmbeddings);
-
-  let indexed = 0;
-  let failed  = 0;
-  console.log(`Re-indexing ${allProducts.length} products...`, allProducts);
-  for (const product of allProducts) {
     try {
-      console.log(`Indexing product ${product.id} - ${product.name}...`);
-      await generateEmbedding(product);
-      console.log(`Successfully indexed product ${product.id}`);
-      indexed++;
-    } catch (err) {
-      console.error(`Failed to embed product ${product.id}:`, err);
-      failed++;
-    }
-  }
+      const allProducts = await db.select().from(products);
 
-  return { indexed, failed };
+      let indexed = 0;
+      let failed  = 0;
+      logger.info(`Re-indexing ${allProducts.length} products...`);
+      for (const product of allProducts) {
+        try {
+          await generateEmbedding(product);
+          indexed++;
+        } catch (err) {
+          logger.error(err, `Failed to embed product ${product.id}`);
+          failed++;
+        }
+      }
+
+      logger.info(`Reindexing complete. Indexed: ${indexed}, Failed: ${failed}`);
+      return { indexed, failed };
+    } finally {
+      await lockClient.query('SELECT pg_advisory_unlock($1)', [REINDEX_LOCK_KEY]).catch(() => {});
+    }
+  } finally {
+    lockClient.release();
+  }
 };
