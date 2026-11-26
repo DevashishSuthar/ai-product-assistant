@@ -7,6 +7,9 @@ export const products = pgTable("products", {
   description: text("description").notNull(),
   category: text("category").notNull(),
   price: integer("price").notNull(),
+  // pending -> indexed | failed; maintained by services/embedding.ts
+  embeddingStatus: text("embedding_status").$type<"pending" | "indexed" | "failed">().default("pending").notNull(),
+  embeddingError: text("embedding_error"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
