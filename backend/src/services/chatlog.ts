@@ -3,8 +3,14 @@ import { db } from '../configs/db';
 import { chatLogs } from '../models/index';
 import type { NewChatLog } from '../models/ChatLogs';
 
-export const getAllChatLogs = async () => {
-  return db.select().from(chatLogs).orderBy(desc(chatLogs.createdAt));
+// Unbounded SELECT * on a table that grows with every chat is a time bomb; always page it.
+export const getAllChatLogs = async (limit = 100, offset = 0) => {
+  return db
+    .select()
+    .from(chatLogs)
+    .orderBy(desc(chatLogs.createdAt))
+    .limit(limit)
+    .offset(offset);
 };
 
 export const getChatLogById = async (id: string) => {
