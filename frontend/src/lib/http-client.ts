@@ -11,6 +11,19 @@ export interface FetchOptions extends RequestInit {
   timeout?: number;
 }
 
+export class ApiError extends Error {
+  readonly status: number;
+  /** Set by the API when one specific field caused the failure (e.g. a duplicate SKU). */
+  readonly field?: string;
+
+  constructor(message: string, status: number, field?: string) {
+    super(message);
+    this.name = 'ApiError';
+    this.status = status;
+    this.field = field;
+  }
+}
+
 export class HttpClient {
   private baseURL: string;
   private defaultTimeout: number;
@@ -48,7 +61,7 @@ export class HttpClient {
         const errorMessage =
           (body as { error?: string }).error ||
           `HTTP ${response.status} ${response.statusText}`;
-        throw new Error(errorMessage);
+        throw new ApiError(errorMessage, response.status, (body as { field?: string }).field);
       }
 
       return response.json() as Promise<T>;

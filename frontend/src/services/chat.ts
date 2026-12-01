@@ -11,6 +11,7 @@ const parseFrame = (frame: string): ChatStreamEvent | null => {
   if (!name) return null;
   const payload = data ? JSON.parse(data) : undefined;
   if (name === 'sources') return { type: 'sources', results: payload };
+  if (name === 'policies') return { type: 'policies', results: payload };
   if (name === 'token') return { type: 'token', token: payload };
   if (name === 'done') return { type: 'done' };
   if (name === 'error') throw new Error(payload?.message ?? 'Stream error from server');
