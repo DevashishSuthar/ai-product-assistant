@@ -86,8 +86,13 @@ export const streamChatResponse = async (req: Request, res: Response): Promise<v
       abort.signal
     )) {
       // JSON payloads keep tokens containing newlines from breaking SSE framing
-      if (event.type === 'sources') sendEvent(res, 'sources', event.results);
-      else sendEvent(res, 'token', event.token);
+      if (event.type === 'sources') {
+        sendEvent(res, 'sources', event.results);
+      } else if (event.type === 'policies') {
+        sendEvent(res, 'policies', event.results);
+      } else {
+        sendEvent(res, 'token', event.token);
+      }
     }
     sendEvent(res, 'done', {});
   } catch (err) {
