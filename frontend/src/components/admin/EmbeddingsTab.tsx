@@ -60,7 +60,7 @@ const EmbeddingsTab = () => {
         <div>
           <h3 className="text-sm font-semibold text-ink">Product embeddings</h3>
           <p className="text-2xs text-ink-fade mt-1 max-w-md leading-relaxed">
-            Each product is stored as a vector so search can find the closest matches quickly.
+            Each product is stored as a vector so search can find the closest matches quickly. Re-index also refreshes the store policies (see the Policies tab).
           </p>
         </div>
         <button

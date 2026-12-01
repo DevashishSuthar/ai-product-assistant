@@ -2,20 +2,56 @@
  * Shared type definitions for the API
  */
 
-// ── Product Types ────────────────────────────────────────────
+// Product Types
+
+export type ProductStatus = 'active' | 'draft';
+
+export type EmbeddingStatus = 'pending' | 'indexed' | 'failed';
+
+/** Units in stock per size, e.g. { S: 12, M: 0 }. Empty object = stock not tracked. */
+export type SizeStock = Record<string, number>;
+
 
 export interface Product {
   id: string;
+  sku: string;
   name: string;
   description: string;
   category: string;
   price: number;
+  color: string | null;
+  fit: string | null;
+  material: string | null;
+  sizeStock: SizeStock;
+  status: ProductStatus;
+  embeddingStatus?: EmbeddingStatus;
   aiDescription?: string;
   createdAt?: string;
   updatedAt?: string;
 }
 
-export type ProductInput = Omit<Product, 'id' | 'createdAt' | 'updatedAt'>;
+/** What the admin form sends. Empty strings clear the optional text fields on the server. */
+export interface ProductInput {
+  sku: string;
+  name: string;
+  description: string;
+  category: string;
+  price: number;
+  color: string;
+  fit: string;
+  material: string;
+  sizeStock: SizeStock;
+  status: ProductStatus;
+}
+
+/** Response of GET /api/products?page=&limit= */
+export interface Paginated<T> {
+  items: T[];
+  total: number;
+  page: number;
+  pageSize: number;
+  totalPages: number;
+}
 
 export interface ProductWithAI extends Product {
   aiDescription: string;
@@ -34,7 +70,7 @@ export interface GenerateAIDescriptionResponse {
   generatedAt: string;
 }
 
-// ── Admin Types ──────────────────────────────────────────────
+// Admin Types
 
 export interface AdminStats {
   totalProducts: number;
@@ -55,12 +91,44 @@ export interface EmbeddingRecord {
   contentLength: number | null;
 }
 
-export interface ReindexResult {
-  indexed: number;
-  failed: number;
+/** One store policy plus its index state (GET /api/admin/policies). The vector itself is never sent. */
+export interface PolicyRecord {
+  id: string;
+  slug: string;
+  type: string;
+  title: string;
+  summary: string;
+  content: string;
+  status: 'active' | 'draft';
+  /** pending -> indexed | failed, same lifecycle as products */
+  embeddingStatus: EmbeddingStatus;
+  embeddingError: string | null;
+  /** a vector exists (possibly outdated if embeddingStatus is not 'indexed'); the chat uses it */
+  hasEmbedding: boolean;
+  dimensions: number | null;
+  createdAt: string;
+  updatedAt: string;
 }
 
-// ── Search & Results ─────────────────────────────────────────
+/** Body for POST (all fields) and PUT (slug is ignored: it is fixed after creation). */
+export interface PolicyInput {
+  slug?: string;
+  type: string;
+  title: string;
+  summary: string;
+  content: string;
+  status: 'active' | 'draft';
+}
+
+export interface ReindexResult {
+  /** totals across products and policies */
+  indexed: number;
+  failed: number;
+  products?: { indexed: number; failed: number };
+  policies?: { indexed: number; failed: number };
+}
+
+// Search & Results
 
 export interface SearchResult {
   productId: string;
@@ -70,8 +138,17 @@ export interface SearchResult {
   score: number;
 }
 
+/** A store policy (returns, shipping, sizing, ...) the answer was grounded in. */
+export interface PolicySource {
+  slug: string;
+  type: string;
+  title: string;
+  score: number;
+}
+
 export type ChatStreamEvent =
   | { type: 'sources'; results: SearchResult[] }
+  | { type: 'policies'; results: PolicySource[] }
   | { type: 'token'; token: string }
   | { type: 'done' };
 
@@ -80,7 +157,7 @@ export interface SearchResponse {
   results: SearchResult[];
 }
 
-// ── Debug Types ──────────────────────────────────────────────
+// Debug Typesˀ
 
 export interface DebugResult {
   rank: number;
@@ -94,7 +171,7 @@ export interface DebugResponse {
   results: DebugResult[];
 }
 
-// ── Chat Log Types ───────────────────────────────────────────
+// Chat Log Types
 
 export interface ChatLogRecord {
   id: string;
@@ -107,7 +184,7 @@ export interface ChatLogRecord {
 
 export type ChatLogInput = Omit<ChatLogRecord, 'id' | 'createdAt'>;
 
-// ── Message Types ───────────────────────────────────────────
+// Message Types
 
 export interface MessageSource {
   productId: string;
@@ -121,6 +198,7 @@ export interface ChatMessage {
   content: string;
   timestamp: string;
   sources?: MessageSource[];
+  policies?: PolicySource[];
   reasoning?: string;
 }
 
@@ -129,7 +207,7 @@ export type ChatHistoryMessage = {
   content: string;
 };
 
-// ── Error Response ───────────────────────────────────────────
+// Error Response
 
 export interface ErrorResponse {
   error: string;

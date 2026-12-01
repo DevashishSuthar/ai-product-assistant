@@ -1,6 +1,7 @@
 import type { ChatMessage } from '../../types'
 import AIAvatar from './AIAvatar'
 import MessageContent from './MessageContent'
+import ProductSuggestions from './ProductSuggestions'
 import SourcesPanel from './SourcesPanel'
 import ReasoningPanel from './ReasoningPanel'
 
@@ -29,11 +30,12 @@ const MessageBubble = ({ message }: { message: ChatMessage }) => {
       <div className="min-w-0 flex-1 pt-0.5">
         <MessageContent content={message.content} />
         {message.reasoning && <ReasoningPanel reasoning={message.reasoning} />}
-        {message.sources && message.sources.length > 0 && <SourcesPanel sources={message.sources} />}
+        <ProductSuggestions content={message.content} sources={message.sources} />
+        <SourcesPanel policies={message.policies} />
         <time className="block text-xs text-ink-faint mt-1.5 num">{timeStr}</time>
       </div>
     </div>
   )
 }
 
-export default MessageBubble
+export default MessageBubble;

@@ -1,7 +1,12 @@
 import type { Request, Response } from 'express';
 import * as service from "../services/product";
 import logger from '../configs/logger';
-import { isUuid, parseProductInput } from '../utils/validation';
+import { isUuid, parsePagination, parseProductInput } from '../utils/validation';
+import { isUniqueViolation } from '../utils/dbErrors';
+
+const SKU_CONSTRAINT = "products_sku_unique";
+const duplicateSku = (res: Response) =>
+    res.status(409).json({ error: "That SKU is already used by another product", field: "sku" });
 
 export const createProduct = async (req: Request, res: Response) => {
     const { data, error } = parseProductInput(req.body);
@@ -11,14 +16,28 @@ export const createProduct = async (req: Request, res: Response) => {
         const product = await service.createProduct(data!);
         res.status(201).json(product);
     } catch (error) {
+        if (isUniqueViolation(error, SKU_CONSTRAINT)) {
+            return duplicateSku(res);
+        }
         logger.error(error, "Error creating product");
         res.status(500).json({ error: "Failed to create product" });
     }
 };
 
-export const getAllProducts = async (_req: Request, res: Response) => {
+export const getAllProducts = async (req: Request, res: Response) => {
+    // Admin lists everything; the storefront and chat ask for ?status=active
+    const status = req.query.status === "active" || req.query.status === "draft" ? req.query.status : undefined;
+
+    // ?page= / ?limit= opt in to a paginated { items, total, page, pageSize, totalPages } response.
+    // Without them the endpoint still returns a plain array, which the storefront and chat rely on.
+    const { data: pagination, error: paginationError } = parsePagination(req.query);
+    if (paginationError) return res.status(400).json({ error: paginationError });
+
     try {
-        const products = await service.getAllProducts();
+        if (pagination) {
+            return res.json(await service.listProducts({ status, ...pagination }));
+        }
+        const products = await service.getAllProducts(status);
         res.json(products);
     } catch (error) {
         logger.error(error, "Error fetching products");
@@ -52,6 +71,9 @@ export const updateProduct = async (req: Request, res: Response) => {
         if (!product) return res.status(404).json({ error: "Product not found" });
         res.json(product);
     } catch (error) {
+        if (isUniqueViolation(error, SKU_CONSTRAINT)) {
+            return duplicateSku(res);
+        }
         logger.error(error, "Error updating product");
         res.status(500).json({ error: "Failed to update product" });
     }

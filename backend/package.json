@@ -8,7 +8,9 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "generate": "drizzle-kit generate",
-    "migrate": "drizzle-kit migrate"
+    "migrate": "drizzle-kit migrate",
+    "seed:products": "node scripts/seed-products.mjs scripts/streetwear_products.json",
+    "seed:policies": "tsx scripts/seed-policies.ts"
   },
   "keywords": [],
   "author": "",

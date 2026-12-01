@@ -1,8 +1,8 @@
 import { sql } from 'drizzle-orm';
 import { db, pool } from '../configs/db';
 import logger from '../configs/logger';
-import { products } from '../models/index';
-import { EMBEDDING_DIMENSIONS, generateEmbedding } from './embedding';
+import { policies, products } from '../models';
+import { EMBEDDING_DIMENSIONS, generateEmbedding, generatePolicyEmbedding } from './embedding';
 
 export class ReindexInProgressError extends Error {
   constructor() {
@@ -76,10 +76,10 @@ export const getEmbeddingsList = async () => {
 const REINDEX_LOCK_KEY = 727401;
 
 /**
- * Regenerates embeddings for every product. Called by the Re-index button.
+ * Regenerates embeddings for every product and every store policy. Called by the Re-index button.
  *
- * Each product's embedding is replaced atomically (new vector is computed first, then the
- * old row swapped), so a failure only affects that product.
+ * Each embedding is replaced on its own (the new vector is computed first, then written), so a
+ * failure only affects that one product or policy and is recorded on its row.
  *
  * The "already running" guard is a Postgres advisory lock held on a dedicated connection,
  * so it holds across multiple API instances and is released automatically if the process dies.
@@ -92,22 +92,40 @@ export const reindexAll = async () => {
 
     try {
       const allProducts = await db.select().from(products);
+      const allPolicies = await db
+        .select({ id: policies.id, title: policies.title, summary: policies.summary, content: policies.content })
+        .from(policies);
 
-      let indexed = 0;
-      let failed  = 0;
-      logger.info(`Re-indexing ${allProducts.length} products...`);
+      const result = {
+        products: { indexed: 0, failed: 0 },
+        policies: { indexed: 0, failed: 0 },
+      };
+
+      logger.info(`Re-indexing ${allProducts.length} products and ${allPolicies.length} policies...`);
       for (const product of allProducts) {
         try {
           await generateEmbedding(product);
-          indexed++;
+          result.products.indexed++;
         } catch (err) {
           logger.error(err, `Failed to embed product ${product.id}`);
-          failed++;
+          result.products.failed++;
+        }
+      }
+      for (const policy of allPolicies) {
+        try {
+          await generatePolicyEmbedding(policy);
+          result.policies.indexed++;
+        } catch (err) {
+          logger.error(err, `Failed to embed policy ${policy.id}`);
+          result.policies.failed++;
         }
       }
 
+      const indexed = result.products.indexed + result.policies.indexed;
+      const failed = result.products.failed + result.policies.failed;
       logger.info(`Reindexing complete. Indexed: ${indexed}, Failed: ${failed}`);
-      return { indexed, failed };
+      // indexed/failed are the totals (what the AI Index tab shows); the breakdown is for the Policies tab
+      return { indexed, failed, ...result };
     } finally {
       await lockClient.query('SELECT pg_advisory_unlock($1)', [REINDEX_LOCK_KEY]).catch(() => {});
     }

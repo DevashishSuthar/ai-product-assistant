@@ -1,8 +1,8 @@
-import { useState, useEffect } from 'react'
+import { useState, useMemo } from 'react'
 import { Search, Loader2 } from 'lucide-react'
 
 import { debugService } from '../../services/debug'
-import { productService } from '../../services/product'
+import { useCatalog } from '../../context/catalog'
 import { type DebugResult } from '../../types'
 
 
@@ -24,7 +24,7 @@ const DebugTab = () => {
   const [searched, setSearched] = useState('')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const [suggestedQueries, setSuggestedQueries] = useState<string[]>(FALLBACK_QUERIES)
+  const { products } = useCatalog()
 
   const runSearch = async (q: string) => {
     const text = q.trim()
@@ -48,27 +48,18 @@ const DebugTab = () => {
     runSearch(query)
   }
 
-  useEffect(() => {
-    productService.list()
-      .then(products => {
-        if (!products.length) {
-          setSuggestedQueries(FALLBACK_QUERIES)
-          return
-        }
+  const suggestedQueries = useMemo(() => {
+    if (!products.length) return FALLBACK_QUERIES
 
-        const categories = Array.from(new Set(products.map(p => p.category))).slice(0, 3)
-        const brands = Array.from(new Set(products.map(p => p.name.split(' ')[0]))).slice(0, 2)
+    const categories = Array.from(new Set(products.map(p => p.category))).slice(0, 3)
+    const brands = Array.from(new Set(products.map(p => p.name.split(' ')[0]))).slice(0, 2)
 
-        const queries: string[] = []
-        if (categories[0]) queries.push(`Top ${categories[0].toLowerCase()} products`)
-        if (categories[1]) queries.push(`Best ${categories[1].toLowerCase()} for everyday use`)
-        if (brands.length >= 2) queries.push(`Compare ${brands[0]} vs ${brands[1]}`)
-        if (!queries.length) queries.push(...FALLBACK_QUERIES)
-
-        setSuggestedQueries(queries)
-      })
-      .catch(() => setSuggestedQueries(FALLBACK_QUERIES))
-  }, [])
+    const queries: string[] = []
+    if (categories[0]) queries.push(`Top ${categories[0].toLowerCase()} products`)
+    if (categories[1]) queries.push(`Best ${categories[1].toLowerCase()} for everyday use`)
+    if (brands.length >= 2) queries.push(`Compare ${brands[0]} vs ${brands[1]}`)
+    return queries.length ? queries : FALLBACK_QUERIES
+  }, [products])
 
   return (
     <div className="flex-1 overflow-y-auto p-6 flex flex-col gap-5">

@@ -2,7 +2,7 @@
  * UI & Component Types
  */
 
-export type AdminTab = 'overview' | 'products' | 'embeddings' | 'logs' | 'debug';
+export type AdminTab = 'overview' | 'products' | 'policies' | 'embeddings' | 'logs' | 'debug';
 
 /**
  * Component-specific types
@@ -24,5 +24,6 @@ export type {
   Product,
   AdminStats,
   SearchResult,
+  PolicySource,
   DebugResult
 } from './api';

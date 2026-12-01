@@ -4,12 +4,22 @@ import type {
     ProductInput, 
     GenerateAIDescriptionRequest, 
     GenerateAIDescriptionResponse, 
-    ProductWithAI
+  ProductWithAI,
+  ProductStatus,
+  Paginated
 } from '../types/api';
 
 export const productService = {
-  // Get all products
-  list: () => httpClient.get<Product[]>('/api/products'),
+  // Get all products. Storefront/chat pass { status: 'active' } to hide drafts; admin omits it.
+  list: (opts?: { status?: ProductStatus }) =>
+    httpClient.get<Product[]>(`/api/products${opts?.status ? `?status=${opts.status}` : ''}`),
+
+  // One page of products (newest first) plus totals. The server clamps `page` if it is past the end.
+  listPage: (opts: { page: number; limit: number; status?: ProductStatus }) => {
+    const qs = new URLSearchParams({ page: String(opts.page), limit: String(opts.limit) })
+    if (opts.status) qs.set('status', opts.status)
+    return httpClient.get<Paginated<Product>>(`/api/products?${qs}`)
+  },
 
   // Get a specific product by ID
   get: (id: string) => httpClient.get<Product>(`/api/products/${id}`),

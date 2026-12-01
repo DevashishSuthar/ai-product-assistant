@@ -1,4 +1,5 @@
 import StarRating from './StarRating'
+import { formatPrice } from '../../lib/currency'
 
 interface Product {
   id: string
@@ -20,12 +21,7 @@ import Badge from '../shared/Badge'
 import Button from '../shared/Button'
 import { ShoppingCart } from 'lucide-react'
 
-const formatPrice = (n: number, currency: 'INR' | 'USD') => {
-  if (currency === 'USD') return '$' + (n / 83).toFixed(2)
-  return '₹' + n.toLocaleString('en-IN')
-}
-
-const ProductModal = ({ product, onClose, currency = 'INR' }: { product: Product; onClose: () => void; currency?: 'INR' | 'USD' }) => {
+const ProductModal = ({ product, onClose }: { product: Product; onClose: () => void }) => {
   const discount = product.originalPrice
     ? Math.round(((product.originalPrice - product.price) / product.originalPrice) * 100)
     : null
@@ -60,10 +56,10 @@ const ProductModal = ({ product, onClose, currency = 'INR' }: { product: Product
           <p className="text-[13px] text-ink-fade mt-2.5 mb-3">{product.description}</p>
 
           <div className="rule-dashed border-t border-line pt-2.5 flex items-baseline gap-2 mb-3">
-            <span className="font-display text-2xl font-semibold text-ink">{formatPrice(product.price, currency)}</span>
+            <span className="font-display text-2xl font-semibold text-ink">{formatPrice(product.price)}</span>
             {product.originalPrice && (
               <>
-                <span className="text-sm text-ink-faint line-through">{formatPrice(product.originalPrice, currency)}</span>
+                <span className="text-sm text-ink-faint line-through">{formatPrice(product.originalPrice)}</span>
                 <span className="text-2xs text-stamp-red font-semibold">-{discount}% off</span>
               </>
             )}
