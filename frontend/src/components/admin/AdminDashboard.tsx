@@ -1,10 +1,11 @@
 import { useState, useEffect } from 'react'
-import { LayoutDashboard, Package, Database, MessageSquare, Zap, Activity } from 'lucide-react'
+import { LayoutDashboard, Package, Database, MessageSquare, Zap, Activity, FileText } from 'lucide-react'
 
 import { adminService } from '../../services/admin'
 import type { AdminTab, AdminStats } from '../../types'
 import OverviewTab from './OverviewTab'
 import ProductsTab from './ProductsTab'
+import PoliciesTab from './PoliciesTab'
 import EmbeddingsTab from './EmbeddingsTab'
 import ChatLogsTab from './ChatLogsTab'
 import DebugTab from './DebugTab'
@@ -12,6 +13,7 @@ import DebugTab from './DebugTab'
 const TABS: { id: AdminTab; label: string; description: string; icon: typeof LayoutDashboard }[] = [
   { id: 'overview', label: 'Dashboard', description: 'System overview and metrics', icon: LayoutDashboard },
   { id: 'products', label: 'Products', description: 'Manage product catalog', icon: Package },
+  { id: 'policies', label: 'Policies', description: 'Store policies the assistant can quote', icon: FileText },
   { id: 'embeddings', label: 'AI Index', description: 'Vector embeddings status', icon: Database },
   { id: 'logs', label: 'Chat logs', description: 'User conversations', icon: MessageSquare },
   { id: 'debug', label: 'System Health', description: 'Retrieval & debugging', icon: Zap },
@@ -83,6 +85,7 @@ const AdminDashboard = () => {
         <div className="flex-1 overflow-hidden">
           {activeTab === 'overview' && <OverviewTab onNav={setActiveTab} />}
           {activeTab === 'products' && <ProductsTab />}
+          {activeTab === 'policies' && <PoliciesTab />}
           {activeTab === 'embeddings' && <EmbeddingsTab />}
           {activeTab === 'logs' && <ChatLogsTab />}
           {activeTab === 'debug' && <DebugTab />}
