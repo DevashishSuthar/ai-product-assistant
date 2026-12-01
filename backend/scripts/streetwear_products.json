@@ -1,0 +1,512 @@
+[
+  {
+    "sku": "TEE-001",
+    "name": "Heavyweight Boxy Tee - Black",
+    "category": "T-Shirts",
+    "price": 1999,
+    "description": "Heavyweight boxy tee in dense 240 GSM combed cotton that drapes instead of clinging. Dropped shoulders, a slightly cropped body and a thick ribbed collar that keeps its shape wash after wash. Pre-washed for a soft hand-feel and minimal shrinkage. The everyday black tee that works under a jacket or on its own with cargos or baggy denim.",
+    "color": "Black",
+    "fit": "Boxy",
+    "material": "100% combed cotton, 240 GSM",
+    "sizeStock": {
+      "S": 14,
+      "M": 22,
+      "L": 18,
+      "XL": 9,
+      "XXL": 4
+    },
+    "status": "active"
+  },
+  {
+    "sku": "TEE-002",
+    "name": "Heavyweight Boxy Tee - Off White",
+    "category": "T-Shirts",
+    "price": 1999,
+    "description": "The same heavyweight boxy cut as our black tee in a warm off-white. 240 GSM combed cotton, dropped shoulders, cropped boxy body and a thick ribbed collar. The fabric is dense enough that it does not show through. Light colour, so wash it separately. Pairs with black cargos or dark denim for contrast.",
+    "color": "Off White",
+    "fit": "Boxy",
+    "material": "100% combed cotton, 240 GSM",
+    "sizeStock": {
+      "S": 10,
+      "M": 15,
+      "L": 12,
+      "XL": 6,
+      "XXL": 0
+    },
+    "status": "active"
+  },
+  {
+    "sku": "TEE-003",
+    "name": "Oversized Graphic Tee - Concrete Jungle",
+    "category": "T-Shirts",
+    "price": 2499,
+    "description": "Drop 01 oversized tee with a large city-grid graphic screen-printed on the back and a small chest print on the front. Washed-grey 240 GSM cotton with a vintage feel, dropped shoulders and an extra-long body for an exaggerated silhouette. A statement piece, so keep the rest of the outfit simple with black cargos or washed denim.",
+    "color": "Washed Grey",
+    "fit": "Oversized",
+    "material": "100% cotton, 240 GSM, garment washed",
+    "sizeStock": {
+      "S": 8,
+      "M": 12,
+      "L": 5,
+      "XL": 0,
+      "XXL": 0
+    },
+    "status": "active"
+  },
+  {
+    "sku": "TEE-004",
+    "name": "Acid Wash Oversized Tee - Charcoal",
+    "category": "T-Shirts",
+    "price": 2799,
+    "description": "Oversized tee with a hand-finished acid wash, so no two pieces are exactly alike. 260 GSM cotton jersey in faded charcoal with lighter streaks, dropped shoulders and a roomy body. Because every piece is washed individually, shade and pattern vary slightly from the product image. Looks best with parachute pants or black denim.",
+    "color": "Charcoal",
+    "fit": "Oversized",
+    "material": "100% cotton jersey, 260 GSM, acid washed",
+    "sizeStock": {
+      "S": 6,
+      "M": 9,
+      "L": 0,
+      "XL": 0,
+      "XXL": 0
+    },
+    "status": "active"
+  },
+  {
+    "sku": "TEE-005",
+    "name": "Raglan Long Sleeve Tee - Olive",
+    "category": "T-Shirts",
+    "price": 2299,
+    "description": "Relaxed-fit long sleeve tee with raglan sleeves, ribbed cuffs and a slightly longer hem. 220 GSM cotton jersey is a good mid-weight layer for cooler evenings: wear it under a hoodie or jacket, or on its own with cargos. Olive works especially well with sand, black and off-white.",
+    "color": "Olive",
+    "fit": "Relaxed",
+    "material": "100% cotton jersey, 220 GSM",
+    "sizeStock": {
+      "S": 7,
+      "M": 11,
+      "L": 10,
+      "XL": 5,
+      "XXL": 2
+    },
+    "status": "active"
+  },
+  {
+    "sku": "TEE-006",
+    "name": "Pocket Tee - Sand",
+    "category": "T-Shirts",
+    "price": 1799,
+    "description": "Regular-fit tee with a single chest pocket and a tonal woven label. 200 GSM cotton jersey is lighter than our heavyweight tees, which makes it the better pick for hot days. True-to-size cut with a straight hem. The easiest entry point if you prefer a cleaner, less oversized look. Goes with cargo shorts, denim and a cap.",
+    "color": "Sand",
+    "fit": "Regular",
+    "material": "100% cotton jersey, 200 GSM",
+    "sizeStock": {
+      "S": 12,
+      "M": 20,
+      "L": 15,
+      "XL": 8,
+      "XXL": 3
+    },
+    "status": "active"
+  },
+  {
+    "sku": "HOD-001",
+    "name": "Heavyweight Oversized Hoodie - Black",
+    "category": "Hoodies & Sweatshirts",
+    "price": 4499,
+    "description": "Our flagship hoodie: 420 GSM brushed-back fleece, oversized fit with dropped shoulders, a double-layered hood and a kangaroo pocket. Heavy enough for winter evenings and cold AC offices without feeling bulky over a tee. Ribbed cuffs and hem hold the shape. Pairs with cargos, baggy denim or joggers. Also available in bone.",
+    "color": "Black",
+    "fit": "Oversized",
+    "material": "80% cotton / 20% polyester brushed-back fleece, 420 GSM",
+    "sizeStock": {
+      "S": 6,
+      "M": 14,
+      "L": 12,
+      "XL": 7,
+      "XXL": 3
+    },
+    "status": "active"
+  },
+  {
+    "sku": "HOD-002",
+    "name": "Heavyweight Oversized Hoodie - Bone",
+    "category": "Hoodies & Sweatshirts",
+    "price": 4499,
+    "description": "The same 420 GSM oversized hoodie in bone, an off-white that looks clean against black cargos and dark denim. Brushed-back fleece, double-layered hood and kangaroo pocket. Light colour, so wash cold and separately. A limited colourway: once a size sells out it may not return this season.",
+    "color": "Bone",
+    "fit": "Oversized",
+    "material": "80% cotton / 20% polyester brushed-back fleece, 420 GSM",
+    "sizeStock": {
+      "S": 0,
+      "M": 3,
+      "L": 0,
+      "XL": 2,
+      "XXL": 0
+    },
+    "status": "active"
+  },
+  {
+    "sku": "HOD-003",
+    "name": "Zip-Up Hoodie - Washed Charcoal",
+    "category": "Hoodies & Sweatshirts",
+    "price": 4999,
+    "description": "Boxy zip-up hoodie from Drop 02 in garment-washed charcoal fleece, 380 GSM. Full-length metal zip, flat drawcords, two hand pockets and a cropped boxy body that sits at the hip. Easier to layer than a pullover: wear it open over a tee or zipped up to the chin. Works with parachute pants and straight denim.",
+    "color": "Washed Charcoal",
+    "fit": "Boxy",
+    "material": "80% cotton / 20% polyester fleece, 380 GSM, garment washed",
+    "sizeStock": {
+      "S": 5,
+      "M": 8,
+      "L": 8,
+      "XL": 4,
+      "XXL": 0
+    },
+    "status": "active"
+  },
+  {
+    "sku": "SWT-001",
+    "name": "Crewneck Sweatshirt - Heather Grey",
+    "category": "Hoodies & Sweatshirts",
+    "price": 3499,
+    "description": "Relaxed crewneck in 380 GSM French terry with a soft looped back, dropped shoulders and ribbed collar, cuffs and hem. Heather grey makes it the most versatile top in the range, and it forms a matching set with our heather grey joggers. Wear it on its own or layered under a coach or trucker jacket.",
+    "color": "Heather Grey",
+    "fit": "Relaxed",
+    "material": "100% cotton French terry, 380 GSM",
+    "sizeStock": {
+      "S": 9,
+      "M": 16,
+      "L": 14,
+      "XL": 8,
+      "XXL": 2
+    },
+    "status": "active"
+  },
+  {
+    "sku": "SWT-002",
+    "name": "Embroidered Crewneck - Forest Green",
+    "category": "Hoodies & Sweatshirts",
+    "price": 3999,
+    "description": "Drop 02 crewneck in deep forest green 380 GSM French terry with chunky tonal embroidery across the chest. Relaxed fit, dropped shoulders, ribbed trims. A colour piece for anyone moving beyond black and grey. Pair it with black cargos or washed denim and keep accessories neutral.",
+    "color": "Forest Green",
+    "fit": "Relaxed",
+    "material": "100% cotton French terry, 380 GSM",
+    "sizeStock": {
+      "S": 4,
+      "M": 7,
+      "L": 6,
+      "XL": 3,
+      "XXL": 0
+    },
+    "status": "active"
+  },
+  {
+    "sku": "JKT-001",
+    "name": "Coach Jacket - Black",
+    "category": "Jackets",
+    "price": 5499,
+    "description": "Lightweight coach jacket in water-resistant nylon taslan with a soft cotton mesh lining. Snap-button front, two side pockets, an elastic hem and a small embroidered logo on the chest. Regular-to-boxy fit that layers over a tee or a hoodie. Water-resistant, not waterproof: fine for light rain, not a downpour. A good three-season jacket.",
+    "color": "Black",
+    "fit": "Boxy",
+    "material": "Nylon taslan shell, cotton mesh lining",
+    "sizeStock": {
+      "S": 5,
+      "M": 9,
+      "L": 9,
+      "XL": 4,
+      "XXL": 0
+    },
+    "status": "active"
+  },
+  {
+    "sku": "JKT-002",
+    "name": "Quilted Liner Jacket - Olive",
+    "category": "Jackets",
+    "price": 6999,
+    "description": "Workwear-inspired quilted liner jacket in olive ripstop with a light polyester fill. Stand collar, snap front, two chest pockets and two hand pockets. Warm but not bulky: wear it alone in mild winters or as a layer under a heavier coat. Relaxed fit with a slightly cropped length. Pairs with black or olive cargos.",
+    "color": "Olive",
+    "fit": "Relaxed",
+    "material": "Cotton-nylon ripstop shell, polyester fill",
+    "sizeStock": {
+      "S": 3,
+      "M": 6,
+      "L": 6,
+      "XL": 2,
+      "XXL": 0
+    },
+    "status": "active"
+  },
+  {
+    "sku": "JKT-003",
+    "name": "Washed Denim Trucker Jacket - Indigo",
+    "category": "Jackets",
+    "price": 6499,
+    "description": "Boxy trucker jacket in 12 oz washed indigo denim with contrast stitching, chest flap pockets and a metal-button front. Stiff at first, softens with wear. Cut boxy and slightly cropped, so choose your usual size for the intended fit. Layers over tees and hoodies, and pairs with black or straight denim for a tonal look.",
+    "color": "Indigo",
+    "fit": "Boxy",
+    "material": "100% cotton denim, 12 oz",
+    "sizeStock": {
+      "S": 4,
+      "M": 7,
+      "L": 5,
+      "XL": 2,
+      "XXL": 0
+    },
+    "status": "active"
+  },
+  {
+    "sku": "JKT-004",
+    "name": "Puffer Vest - Black",
+    "category": "Jackets",
+    "price": 5999,
+    "description": "Black puffer vest in nylon ripstop with a lightweight fill. Boxy fit, high collar, zip front with a storm flap and two zipped hand pockets. Adds warmth without restricting arm movement, so it suits layering over hoodies and long sleeves. Light and easy to pack.",
+    "color": "Black",
+    "fit": "Boxy",
+    "material": "Nylon ripstop shell, polyester fill",
+    "sizeStock": {
+      "S": 4,
+      "M": 6,
+      "L": 5,
+      "XL": 3,
+      "XXL": 0
+    },
+    "status": "active"
+  },
+  {
+    "sku": "JKT-005",
+    "name": "Varsity Bomber - Coming Soon",
+    "category": "Jackets",
+    "price": 8999,
+    "description": "Varsity bomber with a wool-blend body and contrast sleeves. Not yet released. Details to be confirmed.",
+    "color": "Black / Cream",
+    "fit": "Boxy",
+    "material": "Wool-blend body, leather-look sleeves",
+    "sizeStock": {},
+    "status": "draft"
+  },
+  {
+    "sku": "CGO-001",
+    "name": "Six-Pocket Cargo Pants - Olive",
+    "category": "Bottoms",
+    "price": 4299,
+    "description": "Relaxed six-pocket cargos in 8 oz cotton twill with a garment wash for a lived-in feel. Mid-rise with a straight-to-relaxed leg that sits wider through the thigh, an adjustable drawcord hem and a zip fly. The cargo pockets are roomy enough for a phone. Olive pairs with black, off-white and sand tops. Size by waist; length runs regular.",
+    "color": "Olive",
+    "fit": "Relaxed",
+    "material": "100% cotton twill, 8 oz, garment washed",
+    "sizeStock": {
+      "28": 3,
+      "30": 8,
+      "32": 12,
+      "34": 9,
+      "36": 4
+    },
+    "status": "active"
+  },
+  {
+    "sku": "CGO-002",
+    "name": "Six-Pocket Cargo Pants - Black",
+    "category": "Bottoms",
+    "price": 4299,
+    "description": "Our core black cargos: relaxed six-pocket cut in 8 oz garment-washed cotton twill with a zip fly, button waistband and adjustable hem cords. Goes with every top in the range, from graphic tees to hoodies. A slightly faded black that stays dark through repeated washes. Size by waist.",
+    "color": "Black",
+    "fit": "Relaxed",
+    "material": "100% cotton twill, 8 oz, garment washed",
+    "sizeStock": {
+      "28": 5,
+      "30": 10,
+      "32": 14,
+      "34": 8,
+      "36": 3
+    },
+    "status": "active"
+  },
+  {
+    "sku": "CGO-003",
+    "name": "Parachute Pants - Black",
+    "category": "Bottoms",
+    "price": 3999,
+    "description": "Baggy parachute pants in lightweight nylon with a drawcord waist, toggled hems and zipped side pockets. A very wide leg and a very light fabric, made for warm weather and movement rather than warmth. Swishy handfeel with a water-resistant finish. Pairs with boxy tees and zip-up hoodies. Size by waist.",
+    "color": "Black",
+    "fit": "Baggy",
+    "material": "100% nylon, lightweight",
+    "sizeStock": {
+      "28": 0,
+      "30": 6,
+      "32": 9,
+      "34": 5,
+      "36": 2
+    },
+    "status": "active"
+  },
+  {
+    "sku": "DNM-001",
+    "name": "Baggy Denim - Washed Blue",
+    "category": "Bottoms",
+    "price": 4799,
+    "description": "Baggy jeans in 12 oz washed blue denim with a mid rise, wide leg and a stacked hem that sits over sneakers. Five-pocket build, metal button fly and subtle fading at the thigh. Rigid at first, softens quickly. If you are between sizes, size down for a less extreme baggy fit. Pairs with oversized tees and boxy jackets.",
+    "color": "Washed Blue",
+    "fit": "Baggy",
+    "material": "100% cotton denim, 12 oz",
+    "sizeStock": {
+      "28": 2,
+      "30": 7,
+      "32": 10,
+      "34": 6,
+      "36": 0
+    },
+    "status": "active"
+  },
+  {
+    "sku": "DNM-002",
+    "name": "Straight Fit Denim - Black",
+    "category": "Bottoms",
+    "price": 4299,
+    "description": "Straight-fit jeans in 11 oz black denim with a clean silhouette: not skinny, not baggy. Mid rise, five pockets, zip fly and a full-length leg with a slight break. A touch of stretch for comfort, and the colour stays dark after washing. The easy choice if baggy is not your style or you want something smarter. Works with hoodies, boxy tees and trucker jackets.",
+    "color": "Black",
+    "fit": "Straight",
+    "material": "98% cotton / 2% elastane denim, 11 oz",
+    "sizeStock": {
+      "28": 4,
+      "30": 9,
+      "32": 11,
+      "34": 7,
+      "36": 3
+    },
+    "status": "active"
+  },
+  {
+    "sku": "JOG-001",
+    "name": "Heavyweight Joggers - Heather Grey",
+    "category": "Bottoms",
+    "price": 2999,
+    "description": "Heavyweight joggers in 380 GSM French terry with an elastic waistband and drawcord, tapered leg, ribbed ankle cuffs and zipped pockets. Roomier through the thigh than standard joggers. Heather grey matches our heather grey crewneck sweatshirt for a set. Elastic waist, so sized S to XXL rather than by waist.",
+    "color": "Heather Grey",
+    "fit": "Relaxed",
+    "material": "100% cotton French terry, 380 GSM",
+    "sizeStock": {
+      "S": 8,
+      "M": 15,
+      "L": 13,
+      "XL": 7,
+      "XXL": 2
+    },
+    "status": "active"
+  },
+  {
+    "sku": "SHT-001",
+    "name": "Cargo Shorts - Sand",
+    "category": "Bottoms",
+    "price": 2799,
+    "description": "Knee-length cargo shorts in sand garment-washed cotton twill with two side cargo pockets, belt loops and a zip fly. Relaxed fit, cut just above the knee. Light enough for Indian summers. Pairs with pocket tees and caps. Size by waist.",
+    "color": "Sand",
+    "fit": "Relaxed",
+    "material": "100% cotton twill, 8 oz, garment washed",
+    "sizeStock": {
+      "28": 4,
+      "30": 8,
+      "32": 10,
+      "34": 6,
+      "36": 2
+    },
+    "status": "active"
+  },
+  {
+    "sku": "SHT-002",
+    "name": "Mesh Basketball Shorts - Black",
+    "category": "Bottoms",
+    "price": 2299,
+    "description": "Loose-fit mesh shorts in breathable double-layer mesh with an elastic waist, inner drawcord and side pockets. A below-the-knee basketball-inspired cut. They dry quickly and move well, good for the gym, courts or hot-weather streetwear. Elastic waist, so sized S to XXL.",
+    "color": "Black",
+    "fit": "Loose",
+    "material": "100% polyester mesh",
+    "sizeStock": {
+      "S": 0,
+      "M": 0,
+      "L": 0,
+      "XL": 0,
+      "XXL": 0
+    },
+    "status": "active"
+  },
+  {
+    "sku": "ACC-001",
+    "name": "Six-Panel Cap - Black",
+    "category": "Accessories",
+    "price": 1499,
+    "description": "Unstructured six-panel cap in washed cotton twill with a tonal embroidered logo, curved brim and an adjustable strap with a metal buckle at the back. One size fits most head sizes. Goes with every outfit in the range.",
+    "color": "Black",
+    "fit": "One Size",
+    "material": "100% cotton twill",
+    "sizeStock": {
+      "One Size": 30
+    },
+    "status": "active"
+  },
+  {
+    "sku": "ACC-002",
+    "name": "Washed Dad Cap - Khaki",
+    "category": "Accessories",
+    "price": 1599,
+    "description": "Washed cotton dad cap in khaki with a pre-curved brim, soft unstructured crown and an adjustable strap. The faded finish gives it a worn-in look from day one. One size fits most. Works especially well with sand, olive and off-white outfits.",
+    "color": "Khaki",
+    "fit": "One Size",
+    "material": "100% cotton twill, washed",
+    "sizeStock": {
+      "One Size": 22
+    },
+    "status": "active"
+  },
+  {
+    "sku": "ACC-003",
+    "name": "Ribbed Beanie - Charcoal",
+    "category": "Accessories",
+    "price": 999,
+    "description": "Ribbed knit beanie in a soft acrylic-cotton blend with a fold-over cuff and a small woven label. Stretchy and warm without itching. One size fits most. An easy add-on for winter outfits with hoodies, puffers and coats.",
+    "color": "Charcoal",
+    "fit": "One Size",
+    "material": "Acrylic-cotton rib knit",
+    "sizeStock": {
+      "One Size": 40
+    },
+    "status": "active"
+  },
+  {
+    "sku": "ACC-004",
+    "name": "Crew Socks 3-Pack",
+    "category": "Accessories",
+    "price": 799,
+    "description": "Three pairs of mid-calf crew socks, one each in black, white and grey. Ribbed cuff, cushioned sole and a reinforced heel and toe. One size fits UK 6 to 10. For hygiene reasons socks cannot be returned or exchanged.",
+    "color": "Black / White / Grey",
+    "fit": "One Size",
+    "material": "80% cotton / 18% polyamide / 2% elastane",
+    "sizeStock": {
+      "One Size": 60
+    },
+    "status": "active"
+  },
+  {
+    "sku": "ACC-005",
+    "name": "Canvas Tote - Natural",
+    "category": "Accessories",
+    "price": 1299,
+    "description": "Heavy 12 oz natural canvas tote with a reinforced base, an inner pocket and a screen-printed logo. Fits a 13-inch laptop, books or gym clothes. About 38 cm wide and 40 cm tall with a 60 cm handle drop. Spot clean only.",
+    "color": "Natural",
+    "fit": "One Size",
+    "material": "100% cotton canvas, 12 oz",
+    "sizeStock": {
+      "One Size": 25
+    },
+    "status": "active"
+  },
+  {
+    "sku": "ACC-006",
+    "name": "Utility Crossbody Bag - Black",
+    "category": "Accessories",
+    "price": 2499,
+    "description": "Compact crossbody bag in water-resistant nylon with a 2-litre capacity, two zipped compartments and an adjustable strap. Holds a phone, wallet, keys and a small power bank. Too small for a laptop. A good partner for baggy cargos and parachute pants.",
+    "color": "Black",
+    "fit": "One Size",
+    "material": "Water-resistant nylon",
+    "sizeStock": {
+      "One Size": 14
+    },
+    "status": "active"
+  }
+]

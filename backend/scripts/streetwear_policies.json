@@ -1,0 +1,170 @@
+[
+  {
+    "slug": "returns-eligibility",
+    "type": "returns",
+    "title": "Return eligibility",
+    "summary": "Returns accepted within 7 days of delivery for unworn items with tags.",
+    "content": "You can return an item within 7 days of delivery if it is unworn, unwashed and undamaged, with all original tags and packaging. Approved returns are refunded or converted to store credit. Items marked 'Final Sale' at checkout, socks (for hygiene reasons), and items with removed tags, wash marks or signs of wear cannot be returned. Sale-priced items that are not marked 'Final Sale' follow the same return policy as regular-priced items. Items that arrive damaged or incorrect are covered by the separate damaged or wrong item policy.",
+    "status": "active"
+  },
+  {
+    "slug": "return-process",
+    "type": "returns",
+    "title": "How to start a return",
+    "summary": "Contact support with your order number; we arrange a free reverse pickup.",
+    "content": "To start a return, email support@nexcart.com or message us on WhatsApp at +919876543210 within 7 days of delivery with your order number and the item or items you want to return. We arrange a free reverse pickup within 2 to 3 business days in serviceable pin codes. If pickup is not available at your pin code, we will tell you how to send it back. Pack the item with tags attached in its original packaging. Once our warehouse receives and inspects it, which usually takes 2 business days, we approve the refund or store credit.",
+    "status": "active"
+  },
+  {
+    "slug": "refund-policy",
+    "type": "refund",
+    "title": "Refunds and store credit",
+    "summary": "Refunds go to the original payment method within 5 to 7 business days of approval; store credit is instant.",
+    "content": "Refunds are issued after the returned item passes inspection. Prepaid orders are refunded to the original payment method within 5 to 7 business days of approval; your bank may take extra time to show it. Cash on delivery orders are refunded by UPI or bank transfer, and we will ask for your details when the return is approved. You can choose store credit instead: it is issued instantly after approval and is valid for 12 months. Shipping and cash on delivery fees are not refunded unless the return is due to our mistake or a product defect.",
+    "status": "active"
+  },
+  {
+    "slug": "exchange-policy",
+    "type": "exchange",
+    "title": "Size exchanges",
+    "summary": "One free size exchange per order within 7 days, subject to stock.",
+    "content": "We offer one free size exchange per order within 7 days of delivery, subject to the new size being in stock. The item must be unworn, unwashed and have its tags attached. Request an exchange by emailing support@nexcart.com or messaging +919876543210. We pick up the original item and ship the new size, which usually takes 3 to 5 business days in total. If your size is out of stock we offer a refund or store credit instead. Exchanges for a different colour or a different product are handled as a return plus a new order.",
+    "status": "active"
+  },
+  {
+    "slug": "damaged-or-wrong-item",
+    "type": "quality",
+    "title": "Damaged, defective or wrong item",
+    "summary": "Report within 48 hours of delivery for a free replacement or full refund.",
+    "content": "If you receive a damaged, defective or wrong item, contact us within 48 hours of delivery with your order number and clear photos; an unboxing video helps. We will send a free replacement if it is in stock, or give a full refund including shipping, whichever you prefer. Manufacturing defects found within 30 days of delivery are also covered. Normal wear, wash damage, alterations and damage caused after delivery are not covered.",
+    "status": "active"
+  },
+  {
+    "slug": "order-cancellation",
+    "type": "cancellation",
+    "title": "Cancelling an order",
+    "summary": "Free cancellation until dispatch; not possible after the order ships.",
+    "content": "You can cancel an order for free at any time before it is dispatched. Email support@nexcart.com or message +919876543210 with your order number as soon as possible. Once an order has shipped it cannot be cancelled, but you can return it under the return policy after it arrives. Prepaid cancellations are refunded within 5 to 7 business days.",
+    "status": "active"
+  },
+  {
+    "slug": "shipping-timelines",
+    "type": "shipping",
+    "title": "Delivery timelines",
+    "summary": "Dispatch in 1 to 2 business days; delivery 2 to 4 days in metros, 4 to 7 elsewhere.",
+    "content": "Orders are processed within 1 to 2 business days, excluding Sundays and public holidays. After dispatch, delivery usually takes 2 to 4 business days to metro cities (Delhi NCR, Mumbai, Bengaluru, Hyderabad, Chennai, Kolkata and Pune) and 4 to 7 business days to the rest of India. Remote areas can take up to 10 business days. These are estimates and can be affected by weather, festivals and courier delays. Orders placed during limited drop launches may take 1 to 2 extra days to dispatch.",
+    "status": "active"
+  },
+  {
+    "slug": "shipping-charges",
+    "type": "shipping",
+    "title": "Shipping charges",
+    "summary": "Free shipping on prepaid orders of ₹1,999 and above; otherwise ₹99.",
+    "content": "Shipping is free on prepaid orders of ₹1,999 and above. Below that, a flat shipping fee of ₹99 applies. Cash on delivery adds a ₹50 handling fee. Shipping is charged per order, not per item. The exact amount is shown at checkout before you pay.",
+    "status": "active"
+  },
+  {
+    "slug": "order-tracking",
+    "type": "shipping",
+    "title": "Tracking your order",
+    "summary": "A tracking link is sent by email and SMS or WhatsApp after dispatch.",
+    "content": "After your order is dispatched you receive a tracking link by email and by SMS or WhatsApp. You can also share your order number with our support team and we will check the status for you. If the tracking has not updated for 3 business days, contact us at support@nexcart.com and we will follow up with the courier.",
+    "status": "active"
+  },
+  {
+    "slug": "international-shipping",
+    "type": "shipping",
+    "title": "International shipping",
+    "summary": "We currently deliver within India only.",
+    "content": "We currently ship only within India. International shipping is not available at the moment. If you would like to be told when it launches, contact our support team.",
+    "status": "active"
+  },
+  {
+    "slug": "payment-methods",
+    "type": "payment",
+    "title": "Payment methods",
+    "summary": "UPI, cards, net banking, wallets, and cash on delivery on eligible orders.",
+    "content": "We accept UPI, major debit and credit cards, net banking and popular wallets through a secure payment gateway. We never see or store your full card details. Prices are in Indian rupees (₹) and include applicable taxes. Cash on delivery is available on eligible orders; see the cash on delivery policy. EMI options, where your card issuer offers them, appear at checkout on eligible order values.",
+    "status": "active"
+  },
+  {
+    "slug": "cash-on-delivery",
+    "type": "payment",
+    "title": "Cash on delivery",
+    "summary": "COD available up to ₹5,000 in serviceable pin codes with a ₹50 fee.",
+    "content": "Cash on delivery is available in serviceable pin codes for orders up to ₹5,000. A ₹50 COD handling fee applies. Please keep the exact amount ready for the courier. Limited drop items may be available for prepaid payment only. Customers with repeated refused COD deliveries may be limited to prepaid payment.",
+    "status": "active"
+  },
+  {
+    "slug": "discounts-and-promo-codes",
+    "type": "promotions",
+    "title": "Discounts and promo codes",
+    "summary": "One code per order; codes cannot be combined or applied after ordering.",
+    "content": "One promo code can be used per order, and codes cannot be combined with each other or with other offers unless stated. Codes have a minimum order value and an expiry date shown at checkout. Discounts apply to item prices, not to shipping or COD fees. Codes cannot be added after an order is placed. If a sale starts after you have bought an item, we cannot adjust the price on that earlier order. Items marked 'Final Sale' are not eligible for return or exchange.",
+    "status": "active"
+  },
+  {
+    "slug": "size-guide-tops",
+    "type": "sizing",
+    "title": "Size guide: tees, hoodies, sweatshirts and jackets",
+    "summary": "Body chest and garment length for S to XXL.",
+    "content": "Letter sizes S to XXL for tees, hoodies, sweatshirts and jackets. Body chest and garment length: S fits chest 91 to 97 cm (36 to 38 in), garment length 70 cm. M fits chest 97 to 102 cm (38 to 40 in), length 72 cm. L fits chest 102 to 107 cm (40 to 42 in), length 74 cm. XL fits chest 107 to 112 cm (42 to 44 in), length 76 cm. XXL fits chest 112 to 117 cm (44 to 46 in), length 78 cm. Our fits are intentionally roomy: garments are cut roughly 10 to 25 cm wider than the body chest depending on the style. If you are between sizes, go smaller for a closer fit and larger for a more oversized look.",
+    "status": "active"
+  },
+  {
+    "slug": "size-guide-bottoms",
+    "type": "sizing",
+    "title": "Size guide: cargos, denim, shorts and joggers",
+    "summary": "Waist sizes 28 to 36 for cargos and denim; S to XXL for elastic-waist bottoms.",
+    "content": "Cargos, denim and cargo shorts are sized by waist in inches: 28, 30, 32, 34 and 36. Outseam length is about 39 in for size 28, 39.5 in for 30, 40 in for 32, 40.5 in for 34 and 41 in for 36. Elastic-waist bottoms (joggers and mesh shorts) use letter sizes: S fits waist 28 to 30 in, M fits 30 to 32 in, L fits 32 to 34 in, XL fits 34 to 36 in and XXL fits 36 to 38 in. Cargos and baggy denim are cut wide through the hip and leg. If you want a less baggy look, size down one waist size.",
+    "status": "active"
+  },
+  {
+    "slug": "fit-guide",
+    "type": "sizing",
+    "title": "Fit guide: oversized, boxy, relaxed, regular and baggy",
+    "summary": "What each fit name means and whether to size up or down.",
+    "content": "Oversized: roomy chest and body, dropped shoulders and a longer length. Take your usual size for the intended look, or size down for a more controlled fit. Boxy: a square silhouette, wider and slightly shorter than regular. Take your usual size. Relaxed: a little looser than regular without being extreme. Take your usual size. Regular: true to size and closer to the body. Straight (bottoms): a clean straight leg, neither tapered nor wide. Baggy (bottoms): wide through the hip and leg with extra room; size down if you want it less wide. Each product description states its fit. If you are unsure, our support team can share exact garment measurements.",
+    "status": "active"
+  },
+  {
+    "slug": "fabric-and-care",
+    "type": "care",
+    "title": "Fabric and care guide",
+    "summary": "Wash cold, inside out, line dry; extra notes for denim, fleece and nylon.",
+    "content": "General care: wash cold inside out with similar colours, avoid bleach and fabric softener, line dry or tumble dry low, and iron inside out on low heat. Never iron directly on prints or embroidery. Denim: wash sparingly and inside out to keep the colour; dark denim and dark tees can bleed slightly on the first wash, so wash them separately. Fleece and French terry: line dry to reduce pilling. Nylon pieces such as the coach jacket, parachute pants and bags: wipe clean or use a gentle cold wash, and do not tumble dry or iron. Cotton garments are pre-washed, but up to 2 percent shrinkage can still occur.",
+    "status": "active"
+  },
+  {
+    "slug": "limited-drops-and-restocks",
+    "type": "drops",
+    "title": "Limited drops and restocks",
+    "summary": "Drop pieces are made in small batches and may not be restocked.",
+    "content": "Some collections are released as limited drops in small batches. Once a size or colour sells out it may not return, and restocks are not guaranteed. Drop launches are announced on our website and social channels. Limited drop items may be available for prepaid payment only. To ask about a restock for a specific item, contact us at support@nexcart.com.",
+    "status": "active"
+  },
+  {
+    "slug": "privacy-and-data",
+    "type": "privacy",
+    "title": "Privacy and your data",
+    "summary": "We collect only what is needed for orders and support, and never sell personal data.",
+    "content": "We collect only what we need to process your order and support you: your name, contact details, delivery address and order history. Payment details are handled by the payment gateway and we do not store card numbers. We share data only with service providers needed to fulfil your order, such as courier and payment partners, and we never sell your personal data. You can ask us to access, correct or delete your data by emailing support@nexcart.com. This is a summary; the full privacy policy on our website applies.",
+    "status": "active"
+  },
+  {
+    "slug": "contact-support",
+    "type": "contact",
+    "title": "Contact and support hours",
+    "summary": "Email or WhatsApp; replies within 24 hours on business days.",
+    "content": "Reach us by email at contact@nexcart.com or on WhatsApp at +919876543210. Support hours: 8 AM to 7 PM IST. We reply within 24 hours on business days. Keep your order number handy for faster help.",
+    "status": "active"
+  },
+  {
+    "slug": "grievance-redressal",
+    "type": "grievance",
+    "title": "Grievance officer",
+    "summary": "Escalation contact if a complaint is not resolved.",
+    "content": "If you are not satisfied with how a complaint was handled, write to our Grievance Officer: Dev Suthar, grievance@nexcart.com, +919876543210. We acknowledge complaints within 48 hours and aim to resolve them within one month.",
+    "status": "active"
+  }
+]
