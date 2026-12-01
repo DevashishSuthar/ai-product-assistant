@@ -15,6 +15,20 @@
       "when": 1795606835805,
       "tag": "0001_embedding_status",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1795767895777,
+      "tag": "0002_damp_spyke",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796124425768,
+      "tag": "0003_broad_mister_fear",
+      "breakpoints": true
     }
   ]
 }
