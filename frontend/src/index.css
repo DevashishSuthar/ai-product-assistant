@@ -348,10 +348,87 @@ button, a {
 }
 
 /* Markdown inside assistant messages */
-.md p { margin: 0 0 8px; }
-.md p:last-child { margin-bottom: 0; }
-.md ul, .md ol { padding-left: 18px; margin: 4px 0 8px; }
-.md li { margin: 2px 0; }
-.md code { font-family: 'JetBrains Mono', ui-monospace, monospace; background: #161718; border: 1px solid #23252a; padding: 1px 5px; border-radius: 4px; font-size: 12px; }
-.md strong { color: #fff; font-weight: 590; }
-.md a { color: #9a9df8; text-decoration: underline; }
+.md p {
+  margin: 0 0 8px;
+}
+
+.md p:last-child {
+  margin-bottom: 0;
+}
+
+.md ul, .md ol {
+  padding-left: 18px;
+  margin: 4px 0 8px;
+}
+
+.md li {
+  margin: 2px 0;
+}
+
+.md code {
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  background: #161718;
+  border: 1px solid #23252a;
+  padding: 1px 5px;
+  border-radius: 4px;
+  font-size: 12px;
+}
+
+.md strong {
+  color: #fff;
+  font-weight: 590;
+}
+
+.md a {
+  color: #9a9df8;
+  text-decoration: underline;
+}
+
+.md-table {
+  margin: 8px 0 10px;
+  overflow-x: auto;
+  border: 1px solid #23252a;
+  border-radius: 8px;
+}
+
+.md table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+
+.md th, .md td {
+  padding: 7px 12px;
+  text-align: left;
+  vertical-align: top;
+  border-bottom: 1px solid #23252a;
+}
+
+.md th {
+  background: rgba(255, 255, 255, 0.04);
+  color: #fff;
+  font-weight: 590;
+  white-space: nowrap;
+}
+
+.md tr:last-child td {
+  border-bottom: none;
+}
+
+.md td:not(:first-child) {
+  white-space: nowrap;
+}
+
+.md h1, .md h2, .md h3 {
+  color: #fff;
+  font-weight: 590;
+  font-size: 14px;
+  margin: 10px 0 4px;
+}
+
+.md hr {
+  border: none;
+  border-top: 1px solid #23252a;
+  margin: 10px 0;
+}

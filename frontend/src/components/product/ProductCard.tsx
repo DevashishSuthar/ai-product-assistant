@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import StarRating from './StarRating'
+import { formatPrice } from '../../lib/currency'
 import Badge from '../shared/Badge'
 import { Eye, ShoppingCart, Check } from 'lucide-react'
 
@@ -20,12 +21,7 @@ interface Product {
   tags: string[]
 }
 
-const formatPrice = (n: number, currency: 'INR' | 'USD') => {
-  if (currency === 'USD') return '$' + (n / 83).toFixed(2)
-  return '₹' + n.toLocaleString('en-IN')
-}
-
-const ProductCard = ({ product, onView, onAskAI, currency = 'INR' }: { product: Product; onView: (p: Product) => void; onAskAI?: (p: Product) => void; currency?: 'INR' | 'USD' }) => {
+const ProductCard = ({ product, onView, onAskAI }: { product: Product; onView: (p: Product) => void; onAskAI?: (p: Product) => void }) => {
   const [added, setAdded] = useState(false)
 
   const handleAdd = (e: React.MouseEvent) => {
@@ -64,9 +60,9 @@ const ProductCard = ({ product, onView, onAskAI, currency = 'INR' }: { product: 
 
         {/* Price row */}
         <div className="rule-dashed border-t border-line pt-2 flex items-baseline gap-2 mb-2.5">
-          <span className="font-display text-lg font-semibold text-ink">{formatPrice(product.price, currency)}</span>
+          <span className="font-display text-lg font-semibold text-ink">{formatPrice(product.price)}</span>
           {product.originalPrice && (
-            <span className="text-2xs text-ink-faint line-through">{formatPrice(product.originalPrice, currency)}</span>
+            <span className="text-2xs text-ink-faint line-through">{formatPrice(product.originalPrice)}</span>
           )}
         </div>
 

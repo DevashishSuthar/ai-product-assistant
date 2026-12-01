@@ -1,16 +1,11 @@
 import { SendHorizonal, Loader2 } from 'lucide-react'
 
-import type { SearchResult } from '../../types'
 import { useChat } from '../../hooks/useChat'
 import ChatHeader from './ChatHeader'
 import MessageBubble from './MessageBubble'
 import TypingIndicator from './TypingIndicator'
 
-interface ChatInterfaceProps {
-  onResults?: (query: string, results: SearchResult[]) => void
-}
-
-const ChatInterface = ({ onResults }: ChatInterfaceProps) => {
+const ChatInterface = () => {
   const {
     messages,
     inputValue,
@@ -23,7 +18,7 @@ const ChatInterface = ({ onResults }: ChatInterfaceProps) => {
     handleKeyDown,
     canSend,
     clearChat,
-  } = useChat(onResults)
+  } = useChat()
 
   return (
     <main className="flex flex-col flex-1 min-w-0 min-h-0 bg-void">
@@ -77,7 +72,7 @@ const ChatInterface = ({ onResults }: ChatInterfaceProps) => {
           </div>
 
           <p className="text-xs text-ink-faint text-center mt-2.5">
-            Answers come from the indexed catalog. Prices may vary.
+            Answers come from our catalog and store policies. Prices may vary.
           </p>
         </div>
       </div>
@@ -85,4 +80,4 @@ const ChatInterface = ({ onResults }: ChatInterfaceProps) => {
   )
 }
 
-export default ChatInterface
+export default ChatInterface;

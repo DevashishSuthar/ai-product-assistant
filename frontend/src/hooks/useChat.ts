@@ -1,8 +1,10 @@
-import { useState, useRef, useEffect, useCallback } from 'react'
-import type { ChatMessage, SearchResult } from '../types'
+import { useState, useRef, useEffect, useCallback, useMemo } from 'react'
+import type { ChatMessage, PolicySource, SearchResult } from '../types'
+import type { Product } from '../types/api'
 import { chatService } from '../services/chat'
 import { chatLogService } from '../services/chatlog'
-import { productService } from '../services/product'
+import { useCatalog } from '../context/catalog'
+import { formatPrice } from '../lib/currency'
 
 const FALLBACK_PROMPTS = [
   'Show me top products from the catalog',
@@ -13,7 +15,7 @@ const FALLBACK_PROMPTS = [
 const WELCOME_MESSAGE: ChatMessage = {
   id: 'welcome',
   role: 'ai',
-  content: "Hello! I'm your AI product assistant. Ask me anything about our product catalog — I'll find the best matches for you.",
+  content: "Hello! I'm your AI product assistant. Ask me about our products, sizing, shipping or returns.",
   timestamp: new Date().toISOString(),
 }
 
@@ -32,37 +34,36 @@ const getSessionId = () => {
   }
 }
 
-export const useChat = (onResults?: (query: string, results: SearchResult[]) => void) => {
+const buildSuggestedPrompts = (products: Product[]): string[] => {
+  if (!products.length) return FALLBACK_PROMPTS
+
+  const categories = Array.from(new Set(products.map(p => p.category))).slice(0, 3)
+  const [first, second] = products.filter(p => p.category === categories[0])
+
+  // "Under ₹X" cap derived from the real catalog: next 500 above the category's median price
+  const capFor = (category: string) => {
+    const prices = products.filter(p => p.category === category).map(p => p.price).sort((a, b) => a - b)
+    const median = prices[Math.floor(prices.length / 2)] ?? 0
+    return (Math.floor(median / 500) + 1) * 500
+  }
+
+  const prompts: string[] = []
+  if (categories[0]) prompts.push(`Top ${categories[0].toLowerCase()} products`)
+  if (categories[1]) prompts.push(`Best ${categories[1].toLowerCase()} under ${formatPrice(capFor(categories[1]))}`)
+  if (first && second) prompts.push(`Compare ${first.name} vs ${second.name}`)
+  prompts.push("What's your return policy?")
+  return prompts
+}
+
+export const useChat = () => {
   const [messages, setMessages] = useState<ChatMessage[]>([WELCOME_MESSAGE])
   const [inputValue, setInputValue] = useState('')
   const [isTyping, setIsTyping] = useState(false)
-  const [suggestedPrompts, setSuggestedPrompts] = useState<string[]>(FALLBACK_PROMPTS)
+  const { products } = useCatalog()
+  const suggestedPrompts = useMemo(() => buildSuggestedPrompts(products), [products])
   const messagesEndRef = useRef<HTMLDivElement>(null)
   const inputRef = useRef<HTMLInputElement>(null)
   const sessionId = useRef(getSessionId())
-
-  // Initialize suggested prompts based on available products
-  useEffect(() => {
-    productService.list()
-      .then(products => {
-        if (!products.length) {
-          setSuggestedPrompts(FALLBACK_PROMPTS)
-          return
-        }
-
-        const categories = Array.from(new Set(products.map(p => p.category))).slice(0, 3)
-        const [first, second] = products.filter(p => p.category === categories[0])
-
-        const prompts = [] as string[]
-        if (categories[0]) prompts.push(`Top ${categories[0].toLowerCase()} products`)
-        if (categories[1]) prompts.push(`Best ${categories[1].toLowerCase()} under ₹15000`)
-        if (first && second) prompts.push(`Compare ${first.name} vs ${second.name}`)
-        if (prompts.length === 0) prompts.push(...FALLBACK_PROMPTS)
-
-        setSuggestedPrompts(prompts)
-      })
-      .catch(() => setSuggestedPrompts(FALLBACK_PROMPTS))
-  }, [])
 
   // Auto-scroll to latest message
   useEffect(() => {
@@ -105,11 +106,14 @@ export const useChat = (onResults?: (query: string, results: SearchResult[]) => 
 
       let fullContent = ''
       let results: SearchResult[] = []
+      let policies: PolicySource[] = []
 
       // Sources arrive first on the same stream, so no separate search request is needed
       for await (const event of chatService.streamChat(query, history)) {
         if (event.type === 'sources') {
           results = event.results
+        } else if (event.type === 'policies') {
+          policies = event.results
         } else if (event.type === 'token') {
           fullContent += event.token
           setMessages(prev =>
@@ -127,12 +131,15 @@ export const useChat = (onResults?: (query: string, results: SearchResult[]) => 
       setMessages(prev =>
         prev.map(m =>
           m.id === aiMsgId
-            ? { ...m, content: fullContent, sources: sources.length > 0 ? sources : undefined }
+            ? {
+              ...m,
+              content: fullContent,
+              sources: sources.length > 0 ? sources : undefined,
+              policies: policies.length > 0 ? policies : undefined,
+            }
             : m
         )
       )
-
-      onResults?.(query, results)
 
       chatLogService.create({
         sessionId:    sessionId.current,
@@ -162,7 +169,7 @@ export const useChat = (onResults?: (query: string, results: SearchResult[]) => 
     } finally {
       setIsTyping(false)
     }
-  }, [inputValue, isTyping, messages, onResults])
+  }, [inputValue, isTyping, messages])
 
   const handleKeyDown = useCallback((e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === 'Enter' && !e.shiftKey) {
