@@ -3,6 +3,9 @@ import { RefreshCw, CheckCircle, Loader2 } from 'lucide-react'
 
 import { adminService } from '../../services/admin'
 import { type EmbeddingRecord } from '../../types/api'
+import { getErrorMessage } from '../../lib/utils'
+import Alert from '../shared/Alert'
+import { LoadingState } from '../shared/States'
 
 const barHeights = (seed: string) => {
   // Deterministic pseudo-random bar heights per product, purely decorative.
@@ -24,7 +27,7 @@ const EmbeddingsTab = () => {
       setError(null)
       setRecords(await adminService.getEmbeddings())
     } catch (e: unknown) {
-      setError(e instanceof Error ? e.message : 'Failed to load embeddings')
+      setError(getErrorMessage(e, 'Failed to load embeddings'))
     } finally {
       setLoading(false)
     }
@@ -45,7 +48,7 @@ const EmbeddingsTab = () => {
         setTimeout(() => setReindexDone(false), 3000)
       }
     } catch (e: unknown) {
-      setError(e instanceof Error ? e.message : 'Reindex failed')
+      setError(getErrorMessage(e, 'Reindex failed'))
     } finally {
       setReindexing(false)
     }
@@ -78,19 +81,11 @@ const EmbeddingsTab = () => {
         </button>
       </div>
 
-      {error && (
-        <div className="px-4 py-3 bg-stamp-red/8 border border-stamp-red/40 rounded-md text-xs text-stamp-red flex items-center justify-between">
-          {error}
-          <button onClick={() => setError(null)} className="text-stamp-red/60 hover:text-stamp-red ml-4">✕</button>
-        </div>
-      )}
+      {error && <Alert onDismiss={() => setError(null)}>{error}</Alert>}
 
       {/* Drawers */}
       {loading ? (
-        <div className="flex items-center justify-center py-16 gap-2 text-ink-fade text-sm">
-          <Loader2 size={16} className="animate-spin text-stamp-blue" />
-          Loading embeddings…
-        </div>
+        <LoadingState label="Loading embeddings…" />
       ) : records.length === 0 ? (
         <div className="py-16 text-center text-sm text-ink-fade">No products found. Add products first.</div>
       ) : (
@@ -125,7 +120,7 @@ const EmbeddingsTab = () => {
                   >
                     {filed ? `${rec.dimensions}d` : rec.status === 'failed' ? 'failed' : 'pending'}
                   </span>
-                  <span className={filed ? '' : 'text-stamp-red'}>{filed ? '0.03ms' : '—'}</span>
+                  <span>{filed && rec.contentLength != null ? `${rec.contentLength.toLocaleString('en-IN')} chars` : '—'}</span>
                 </div>
               </div>
             )
@@ -134,7 +129,7 @@ const EmbeddingsTab = () => {
       )}
 
       {!loading && records.length > 0 && (
-        <p className="text-2xs text-ink-fade rule-dashed border-t border-line pt-3 leading-relaxed">
+        <p className="text-2xs text-ink-fade border-t border-line pt-3 leading-relaxed">
           {indexedCount} of {records.length} products indexed. Search uses pgvector (cosine distance, HNSW index) and blends it with keyword (BM25) matching before ranking.
         </p>
       )}
