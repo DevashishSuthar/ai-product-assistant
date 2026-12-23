@@ -2,8 +2,9 @@ import { httpClient } from '../lib/http-client';
 import type { ChatLogRecord, ChatLogInput } from '../types/api';
 
 export const chatLogService = {
-  // List all chat logs (newest first)
-  list: () => httpClient.get<ChatLogRecord[]>('/api/chat-logs'),
+  // List chat logs (newest first), paged
+  list: (limit = 50, offset = 0) =>
+    httpClient.get<ChatLogRecord[]>(`/api/chat-logs?limit=${limit}&offset=${offset}`),
 
   // Create a new chat log entry
   create: (data: ChatLogInput) =>

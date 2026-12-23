@@ -1,5 +1,5 @@
 import { httpClient } from '../lib/http-client';
-import type { SearchResponse, ChatHistoryMessage, ChatStreamEvent } from '../types/api';
+import type { ChatHistoryMessage, ChatStreamEvent } from '../types/api';
 
 const parseFrame = (frame: string): ChatStreamEvent | null => {
   let name = '';
@@ -12,6 +12,7 @@ const parseFrame = (frame: string): ChatStreamEvent | null => {
   const payload = data ? JSON.parse(data) : undefined;
   if (name === 'sources') return { type: 'sources', results: payload };
   if (name === 'policies') return { type: 'policies', results: payload };
+  if (name === 'tool') return { type: 'tool', step: payload };
   if (name === 'token') return { type: 'token', token: payload };
   if (name === 'done') return { type: 'done' };
   if (name === 'error') throw new Error(payload?.message ?? 'Stream error from server');
@@ -19,20 +20,15 @@ const parseFrame = (frame: string): ChatStreamEvent | null => {
 };
 
 export const chatService = {
-   // Search for products using vector similarity
-  search: (query: string, topK = 5) =>
-    httpClient.get<SearchResponse>(
-      `/api/ai/search?q=${encodeURIComponent(query)}&k=${topK}`
-    ),
-
-   // Send a chat message and stream typed events: sources first, then tokens, then done
+  // Send a chat message and stream typed events: sources first, then tool steps and tokens, then done
   async *streamChat(
     query: string,
-    history?: ChatHistoryMessage[]
+    history?: ChatHistoryMessage[],
+    signal?: AbortSignal
   ): AsyncGenerator<ChatStreamEvent, void, unknown> {
     // Network chunks can split an SSE frame in two, so buffer until a blank line
     let buffer = '';
-    for await (const chunk of httpClient.stream('/api/ai/chat', { query, history })) {
+    for await (const chunk of httpClient.stream('/api/ai/chat', { query, history }, { signal })) {
       buffer += chunk;
       const frames = buffer.split('\n\n');
       buffer = frames.pop() ?? '';
@@ -42,11 +38,4 @@ export const chatService = {
       }
     }
   },
-
-   // Send a chat message and get AI response (non-streaming)
-  chat: (query: string, history?: ChatHistoryMessage[]) =>
-    httpClient.post<{ message: string; sources?: string[] }>('/api/ai/chat', {
-      query,
-      history,
-    }),
 };
