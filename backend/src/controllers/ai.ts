@@ -90,6 +90,10 @@ export const streamChatResponse = async (req: Request, res: Response): Promise<v
         sendEvent(res, 'sources', event.results);
       } else if (event.type === 'policies') {
         sendEvent(res, 'policies', event.results);
+      } else if (event.type === 'tool') {
+        sendEvent(res, 'tool', event.step);
+      } else if (event.type === 'trace') {
+        sendEvent(res, 'trace', event.trace);
       } else {
         sendEvent(res, 'token', event.token);
       }

@@ -8,6 +8,7 @@ vi.mock("../src/services/ai", () => ({
   searchSimilarProducts: vi.fn(),
   streamRAGResponse: vi.fn(async function* () {
     yield { type: "sources", results: [source] };
+    yield { type: "tool", step: { id: "t1", name: "check_stock", label: "Checking stock: Shoe", status: "running" } };
     yield { type: "token", token: "Hello\nworld" };
   }),
 }));
@@ -34,7 +35,7 @@ it("rejects a missing query", async () => {
   expect((await post({})).status).toBe(400);
 });
 
-it("streams sources first, then JSON-encoded tokens, then done", async () => {
+it("streams sources first, then tool steps and JSON-encoded tokens, then done", async () => {
   const res = await post({ query: "shoes" });
   expect(res.headers.get("content-type")).toContain("text/event-stream");
   const text = await res.text();
@@ -46,6 +47,7 @@ it("streams sources first, then JSON-encoded tokens, then done", async () => {
 
   expect(events).toEqual([
     ["sources", [source]],
+    ["tool", { id: "t1", name: "check_stock", label: "Checking stock: Shoe", status: "running" }],
     ["token", "Hello\nworld"],
     ["done", {}],
   ]);
