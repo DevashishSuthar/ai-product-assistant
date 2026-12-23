@@ -4,16 +4,16 @@ A lightweight full-stack product discovery assistant using AI-powered retrieval 
 
 ## Project structure
 
-- `backend/` - Express API, Drizzle ORM, Postgres/pgvector, RAG search, AI streaming endpoint
-- `frontend/` - React + TypeScript + Vite + Tailwind CSS, chat UI, product browser, admin panels
+- `backend/` - Express API, Drizzle ORM, Postgres/pgvector, RAG search, tool-calling agent, product image pipeline
+- `frontend/` - React + TypeScript + Vite + Tailwind CSS, chat UI, product browser, admin panels (products, policies, embeddings, chat logs, debug)
+- `e2e/` - Playwright API and UI tests (see `e2e/docs/TEST_PLAN.md`)
 
-## Cleanup highlights
+## Prerequisites
 
-- Consolidated frontend types in `frontend/src/types/index.ts`
-- Removed unused `frontend/src/App.css`; all app styling is now in `frontend/src/index.css`
-- Pruned stale `frontend/src/data/mockData.ts` to only keep the admin stats placeholder used by `AdminDashboard`
-- Fixed frontend API URL example in `frontend/.env.example` to match the backend default port `3000`
-- Replaced hardcoded prompt examples with dynamic prompts based on actual product catalog data
+- Node.js (LTS) and pnpm 11
+- Postgres with the `pgvector` extension
+- [Ollama](https://ollama.com) running locally with the `nomic-embed-text` model (`ollama pull nomic-embed-text`), used for 768-d embeddings
+- A Groq API key (chat uses an OpenAI-compatible endpoint)
 
 ## Setup
 
@@ -25,17 +25,21 @@ A lightweight full-stack product discovery assistant using AI-powered retrieval 
    - `NODE_ENV=development`
    - `DATABASE_URL`
    - `GROQ_API_KEY`
-   - `GROQ_BASE_URL`
-   - Optional: `TRUST_PROXY`, `RATE_LIMIT_API_PER_MIN`, `RATE_LIMIT_AI_PER_MIN`, `RATE_LIMIT_GENERATE_PER_MIN` (see `backend/.env.example`)
+   - `GROQ_BASE_URL`, `GROQ_MODEL`
+   - `EMBEDDING_MODEL`, `OLLAMA_HOST`
+   - `CORS_ORIGIN`
+   - Images: `PUBLIC_BASE_URL` (public API origin used to build image URLs), `UPLOAD_DIR`, `MAX_IMAGE_MB`, `MAX_IMAGES_PER_PRODUCT`
+   - Optional: `AGENT_MAX_ROUNDS`, `TRUST_PROXY`, `RATE_LIMIT_*` (see `backend/.env.example` and `backend/src/configs/env.ts`)
 3. Install dependencies:
    ```bash
    cd backend
    pnpm install
    ```
-4. Start the backend:
+4. Start the backend (migrations are applied automatically):
    ```bash
    pnpm dev
    ```
+5. Optionally seed data: `pnpm seed:products`, `pnpm seed:policies`, and `pnpm seed:images <folder>` (files named `SKU.jpg`, `SKU__2.jpg`, ...)
 
 ### Frontend
 
@@ -53,11 +57,16 @@ A lightweight full-stack product discovery assistant using AI-powered retrieval 
 
 ## Key features
 
-- `backend/src/controllers/ai.ts` provides `/api/ai/chat` SSE streaming for live AI responses
-- `frontend/src/components/chat/ChatInterface.tsx` streams chat replies and keeps UX responsive
-- `frontend/src/components/product/ProductPanel.tsx` loads products from the API instead of stale local mocks
-- `frontend/src/components/admin/DebugTab.tsx` now suggests queries from the live catalog
-- `frontend/src/types/index.ts` is the central type definition hub for shared UI models
+- **Chat with RAG + agent**: `POST /api/ai/chat` embeds the question, retrieves products and store policies from pgvector, then runs an agent loop (`services/agent.ts`) that can call read-only tools (`search_products`, `check_stock`, `compare_products` in `backend/src/tools/`) before answering. Replies stream over SSE.
+- **Reply auditing**: `utils/replyAudit.ts` checks answers against the catalog; `pnpm audit:logs` runs it over stored chat logs.
+- **Admin dashboard**: product CRUD with multi-image upload, policies, embedding health/reindex, chat logs, retrieval debugger.
+- **Product images**: see below.
+
+## Product images
+
+Uploads go through `POST /api/products/:id/images` (multipart field `image`): multer (memory, size-capped) -> sharp (validated by content, EXIF-rotated, metadata stripped, converted to WebP: 1200x1500 full + 400x500 thumbnail) -> `ImageStorage`. The database stores only an ordered list of image UUIDs per product (first = main); URLs are derived from `PUBLIC_BASE_URL` and served from `/uploads` with immutable caching.
+
+The default storage driver writes to local disk (`UPLOAD_DIR`). That is fine for local development and single-server deploys with a persistent volume. On ephemeral-disk hosts (Render, Heroku, containers) files are lost on redeploy: implement another driver of the `ImageStorage` interface (S3 / Cloudflare R2 / Cloudinary) in `services/imageStorage.ts`. Nothing else needs to change.
 
 ## API endpoints
 
@@ -68,11 +77,16 @@ Products
 - `PUT /api/products/:id` - resets the status to `pending` and re-indexes in the background
 - `DELETE /api/products/:id`
 - `POST /api/products/ai/generate-description` - body `{ productId, productName, category?, currentDescription? }`
+- `POST /api/products/:id/images` - multipart upload (field `image`); returns the updated product (201)
+- `PUT /api/products/:id/images/order` - body `{ order: string[] }` of image ids
+- `DELETE /api/products/:id/images/:imageId`
+- Image files: `GET /uploads/products/<id>.webp` and `<id>-thumb.webp`
 
 AI
 - `GET /api/ai/search?q=...&k=5` - semantic product search
 - `POST /api/ai/chat` - body `{ query, history? }`, responds with server-sent events:
   - `event: sources` - JSON array of the retrieved products (sent first, so clients don't need a separate search call)
+  - tool step events while the agent calls tools (shown as "running" then "done" / "error")
   - `event: token` - JSON string with the next piece of the answer
   - `event: done` / `event: error` - end of stream
 - `POST /api/debug/retrieval` - body `{ query }`, returns ranked matches with similarity scores
@@ -80,6 +94,7 @@ AI
 Admin
 - `GET /api/admin/stats` - indexed / pending / failed product counts and index health
 - `GET /api/admin/embeddings` - per-product index status (with the failure reason, if any)
+- `GET/POST /api/admin/policies`, `PUT/DELETE /api/admin/policies/:id`, `POST /api/admin/policies/:id/reindex` - store policies (also retrieved by chat)
 - `POST /api/admin/embeddings/reindex` - re-embeds every product; returns 409 if a re-index is already running (an advisory lock, so this also holds across multiple API instances)
 
 Chat logs
@@ -111,22 +126,24 @@ Troubleshooting:
 
 ## Rate limiting
 
-Limits are per client IP and per minute: `/api` overall (default 300), `/api/ai/*` and `/api/debug/*` (default 20), and description generation (default 10). Exceeding a limit returns `429` with `{ "error": ... }`. Behind a reverse proxy, set `TRUST_PROXY` (for example `1`) so the real client IP is used.
+Limits are per client IP and per minute: `/api` overall (default 300), `/api/ai/*` and `/api/debug/*` (default 20), description generation (default 10), and image uploads. Exceeding a limit returns `429` with `{ "error": ... }`. Behind a reverse proxy, set `TRUST_PROXY` (for example `1`) so the real client IP is used.
 
 ## Testing
 
 ```bash
 cd backend && pnpm typecheck && pnpm test
 cd frontend && pnpm lint && pnpm build
+cd e2e && pnpm test        # Playwright, needs the app running (see e2e/docs/TEST_PLAN.md)
 ```
 
-CI (`.github/workflows/ci.yml`) runs the same checks.
+Run a single backend test: `pnpm vitest run tests/agent.test.ts`.
 
-## Notes
+CI (`.github/workflows/ci.yml`) runs the backend and frontend checks (not e2e).
 
-- `frontend/src/index.css` is the main stylesheet and includes all Tailwind CSS tokens, resets, and global styles.
-- `frontend/src/App.css` is no longer part of the codebase.
-- Dynamic prompt chips now reflect live product categories and brands rather than hardcoded examples.
+## Known limitations
+
+- There is no authentication: admin, write and upload endpoints are open and only rate limited. Add auth before exposing the API publicly.
+- Uploaded images live in `backend/uploads/` (currently committed for seed data).
 
 ## Recommended workflow
 
