@@ -1,16 +1,10 @@
 import { useState, useRef, useEffect, useCallback, useMemo } from 'react'
-import type { ChatMessage, PolicySource, SearchResult } from '../types'
-import type { Product } from '../types/api'
+import type { ChatMessage, PolicySource, SearchResult, ToolStep } from '../types'
+import type { ChatHistoryMessage } from '../types/api'
 import { chatService } from '../services/chat'
 import { chatLogService } from '../services/chatlog'
 import { useCatalog } from '../context/catalog'
-import { formatPrice } from '../lib/currency'
-
-const FALLBACK_PROMPTS = [
-  'Show me top products from the catalog',
-  'Help me choose the right item',
-  'Recommend the best deals available',
-]
+import { buildChatPrompts } from '../lib/suggestions'
 
 const WELCOME_MESSAGE: ChatMessage = {
   id: 'welcome',
@@ -18,6 +12,8 @@ const WELCOME_MESSAGE: ChatMessage = {
   content: "Hello! I'm your AI product assistant. Ask me about our products, sizing, shipping or returns.",
   timestamp: new Date().toISOString(),
 }
+
+const ERROR_TEXT = 'Sorry, something went wrong while searching. Please try again.'
 
 const SESSION_KEY = 'chat-session-id'
 
@@ -34,153 +30,134 @@ const getSessionId = () => {
   }
 }
 
-const buildSuggestedPrompts = (products: Product[]): string[] => {
-  if (!products.length) return FALLBACK_PROMPTS
-
-  const categories = Array.from(new Set(products.map(p => p.category))).slice(0, 3)
-  const [first, second] = products.filter(p => p.category === categories[0])
-
-  // "Under ₹X" cap derived from the real catalog: next 500 above the category's median price
-  const capFor = (category: string) => {
-    const prices = products.filter(p => p.category === category).map(p => p.price).sort((a, b) => a - b)
-    const median = prices[Math.floor(prices.length / 2)] ?? 0
-    return (Math.floor(median / 500) + 1) * 500
-  }
-
-  const prompts: string[] = []
-  if (categories[0]) prompts.push(`Top ${categories[0].toLowerCase()} products`)
-  if (categories[1]) prompts.push(`Best ${categories[1].toLowerCase()} under ${formatPrice(capFor(categories[1]))}`)
-  if (first && second) prompts.push(`Compare ${first.name} vs ${second.name}`)
-  prompts.push("What's your return policy?")
-  return prompts
+/** Tools can find more products after the first retrieval; keep the first copy of each. */
+const mergeSources = (current: SearchResult[], incoming: SearchResult[]): SearchResult[] => {
+  const seen = new Set(current.map(r => r.productId))
+  return [...current, ...incoming.filter(r => !seen.has(r.productId))]
 }
+
+/** A tool step arrives twice (running, then done/error) with the same id. */
+const upsertStep = (steps: ToolStep[], step: ToolStep): ToolStep[] =>
+  steps.some(s => s.id === step.id) ? steps.map(s => (s.id === step.id ? step : s)) : [...steps, step]
+
+/** What the model sees of the conversation: no welcome text and no failed turns. */
+const toHistory = (messages: ChatMessage[]): ChatHistoryMessage[] =>
+  messages
+    .filter(m => m.id !== 'welcome' && !m.failed)
+    .map(m => ({ role: m.role === 'ai' ? 'assistant' : 'user', content: m.content }))
 
 export const useChat = () => {
   const [messages, setMessages] = useState<ChatMessage[]>([WELCOME_MESSAGE])
   const [inputValue, setInputValue] = useState('')
-  const [isTyping, setIsTyping] = useState(false)
+  /** Id of the answer that is being written right now, or null when idle. */
+  const [streamingId, setStreamingId] = useState<string | null>(null)
   const { products } = useCatalog()
-  const suggestedPrompts = useMemo(() => buildSuggestedPrompts(products), [products])
+  const suggestedPrompts = useMemo(() => buildChatPrompts(products), [products])
   const messagesEndRef = useRef<HTMLDivElement>(null)
-  const inputRef = useRef<HTMLInputElement>(null)
   const sessionId = useRef(getSessionId())
+  const abortRef = useRef<AbortController | null>(null)
 
-  // Auto-scroll to latest message
+  const isStreaming = streamingId !== null
+  const canSend = Boolean(inputValue.trim()) && !isStreaming
+
+  // Follow the answer as it grows. Smooth scrolling restarts on every token, so it jitters while streaming.
   useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' })
-  }, [messages, isTyping])
+    messagesEndRef.current?.scrollIntoView({ behavior: isStreaming ? 'auto' : 'smooth' })
+  }, [messages, isStreaming])
 
-  const sendMessage = useCallback(async (text?: string) => {
-    const query = (text ?? inputValue).trim()
-    if (!query || isTyping) return
+  // Leaving the page mid-answer should not keep the request running
+  useEffect(() => () => abortRef.current?.abort(), [])
 
-    const userMsg: ChatMessage = {
-      id: `msg-${Date.now()}-u`,
-      role: 'user',
-      content: query,
-      timestamp: new Date().toISOString(),
-    }
+  const patchMessage = useCallback((id: string, changes: Partial<ChatMessage>) => {
+    setMessages(prev => prev.map(m => (m.id === id ? { ...m, ...changes } : m)))
+  }, [])
 
-    const history = messages
-      .filter(m => m.id !== 'welcome')
-      .map(m => ({
-        role: m.role === 'ai' ? 'assistant' : 'user',
-        content: m.content,
-      } as { role: 'user' | 'assistant'; content: string }))
+  const sendMessage = useCallback(
+    async (text?: string) => {
+      const query = (text ?? inputValue).trim()
+      if (!query || isStreaming) return
 
-    setMessages(prev => [...prev, userMsg])
-    setInputValue('')
-    setIsTyping(true)
+      const now = Date.now()
+      const aiId = `msg-${now}-ai`
+      const history = toHistory(messages)
+      const controller = new AbortController()
+      abortRef.current = controller
 
-    const aiMsgId = `msg-${Date.now()}-ai`
+      // The empty AI message is the placeholder the answer streams into; it shows the typing dots until text arrives
+      setMessages(prev => [
+        ...prev,
+        { id: `msg-${now}-u`, role: 'user', content: query, timestamp: new Date(now).toISOString() },
+        { id: aiId, role: 'ai', content: '', timestamp: new Date(now).toISOString() },
+      ])
+      setInputValue('')
+      setStreamingId(aiId)
 
-    try {
-      // Insert placeholder AI message so streamed text renders live
-      setMessages(prev => [...prev, {
-        id: aiMsgId,
-        role: 'ai',
-        content: '',
-        timestamp: new Date().toISOString(),
-      }])
-      setIsTyping(false)
-
-      let fullContent = ''
+      let content = ''
       let results: SearchResult[] = []
       let policies: PolicySource[] = []
+      let steps: ToolStep[] = []
 
-      // Sources arrive first on the same stream, so no separate search request is needed
-      for await (const event of chatService.streamChat(query, history)) {
-        if (event.type === 'sources') {
-          results = event.results
-        } else if (event.type === 'policies') {
-          policies = event.results
-        } else if (event.type === 'token') {
-          fullContent += event.token
-          setMessages(prev =>
-            prev.map(m => m.id === aiMsgId ? { ...m, content: fullContent } : m)
-          )
+      try {
+        // Sources arrive first on the same stream, so no separate search request is needed
+        for await (const event of chatService.streamChat(query, history, controller.signal)) {
+          if (event.type === 'sources') {
+            results = mergeSources(results, event.results)
+          } else if (event.type === 'policies') {
+            policies = event.results
+          } else if (event.type === 'tool') {
+            steps = upsertStep(steps, event.step)
+            patchMessage(aiId, { steps })
+          } else if (event.type === 'token') {
+            content += event.token
+            patchMessage(aiId, { content })
+          }
+        }
+
+        patchMessage(aiId, {
+          content,
+          sources: results.length ? results.map(({ productId, productName, score }) => ({ productId, productName, score })) : undefined,
+          policies: policies.length ? policies : undefined,
+          steps: steps.length ? steps : undefined,
+        })
+
+        chatLogService
+          .create({
+            sessionId: sessionId.current,
+            userQuery: query,
+            aiResponse: content,
+            messageCount: history.length + 2, // prior turns (welcome excluded) + this question and answer
+          })
+          .catch(() => { /* a failed log write must not disturb the chat */ })
+      } catch {
+        if (controller.signal.aborted) return // the chat was cleared; nothing to show
+        // Keep whatever text already arrived and say the answer is incomplete
+        patchMessage(aiId, content ? { content: `${content}\n\n_The answer was cut off. Please try again._` } : { content: ERROR_TEXT, failed: true })
+      } finally {
+        // Only the newest request owns the "busy" state (Clear + send again can overlap an old request)
+        if (abortRef.current === controller) {
+          abortRef.current = null
+          setStreamingId(null)
         }
       }
+    },
+    [inputValue, isStreaming, messages, patchMessage],
+  )
 
-      const sources = results.map(r => ({
-        productId:   r.productId,
-        productName: r.productName,
-        score:       r.score,
-      }))
-
-      setMessages(prev =>
-        prev.map(m =>
-          m.id === aiMsgId
-            ? {
-              ...m,
-              content: fullContent,
-              sources: sources.length > 0 ? sources : undefined,
-              policies: policies.length > 0 ? policies : undefined,
-            }
-            : m
-        )
-      )
-
-      chatLogService.create({
-        sessionId:    sessionId.current,
-        userQuery:    query,
-        aiResponse:   fullContent,
-        messageCount: history.length + 2, // prior turns (welcome excluded) + this question and answer
-      }).catch(() => {/* ignore persistence errors */})
-    } catch {
-      setIsTyping(false)
-      setMessages(prev => {
-        // Remove the empty placeholder if it was added
-        const filtered = prev.filter(m => m.id !== aiMsgId || m.content !== '')
-        const hasPlaceholder = prev.some(m => m.id === aiMsgId)
-        if (hasPlaceholder) {
-          return prev.map(m => m.id === aiMsgId
-            ? { ...m, content: 'Sorry, something went wrong while searching. Please try again.' }
-            : m
-          )
-        }
-        return [...filtered, {
-          id: `msg-${Date.now()}-err`,
-          role: 'ai' as const,
-          content: 'Sorry, something went wrong while searching. Please try again.',
-          timestamp: new Date().toISOString(),
-        }]
-      })
-    } finally {
-      setIsTyping(false)
-    }
-  }, [inputValue, isTyping, messages])
-
-  const handleKeyDown = useCallback((e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === 'Enter' && !e.shiftKey) {
-      e.preventDefault()
-      sendMessage()
-    }
-  }, [sendMessage])
-
-  const canSend = Boolean(inputValue.trim()) && !isTyping
+  const handleKeyDown = useCallback(
+    (e: React.KeyboardEvent<HTMLInputElement>) => {
+      // isComposing: Enter confirms an IME candidate (Hindi, Japanese, ...) and must not send
+      if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
+        e.preventDefault()
+        void sendMessage()
+      }
+    },
+    [sendMessage],
+  )
 
   const clearChat = useCallback(() => {
+    abortRef.current?.abort()
+    abortRef.current = null
+    setStreamingId(null)
     setMessages([WELCOME_MESSAGE])
     setInputValue('')
   }, [])
@@ -189,10 +166,10 @@ export const useChat = () => {
     messages,
     inputValue,
     setInputValue,
-    isTyping,
+    isStreaming,
+    streamingId,
     suggestedPrompts,
     messagesEndRef,
-    inputRef,
     sendMessage,
     handleKeyDown,
     canSend,
