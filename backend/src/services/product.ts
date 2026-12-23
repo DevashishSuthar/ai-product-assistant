@@ -1,4 +1,4 @@
-import { desc, eq, sql } from "drizzle-orm";
+import { and, desc, eq, sql } from "drizzle-orm";
 import { db } from "../configs/db";
 import logger from "../configs/logger";
 import openai, { LLM_MODEL, reasoningParams } from "../configs/openai";
@@ -81,6 +81,60 @@ export const deleteProduct = async (id: string) => {
         .returning();
     return product ?? null;
 };
+
+/**
+ * Image changes touch ONLY the images column. They deliberately skip updateProduct(): that resets
+ * embeddingStatus and re-indexes through Ollama, which a photo change does not need.
+ * Both writes below are single atomic statements, so concurrent uploads cannot lose each other.
+ */
+
+/** Appends an image id unless the product already has `max`. Returns null if missing or full. */
+export const appendProductImage = async (id: string, imageId: string, max: number) => {
+    const [product] = await db
+        .update(products)
+        .set({ images: sql`${products.images} || ${JSON.stringify([imageId])}::jsonb`, updatedAt: new Date() })
+        .where(and(eq(products.id, id), sql`jsonb_array_length(${products.images}) < ${max}`))
+        .returning();
+    return product ?? null;
+};
+
+/** Removes an image id. Returns null if the product does not exist or does not have that image. */
+export const removeProductImage = async (id: string, imageId: string) => {
+    const [product] = await db
+        .update(products)
+        .set({ images: sql`${products.images} - ${imageId}::text`, updatedAt: new Date() })
+        .where(and(eq(products.id, id), sql`${products.images} @> ${JSON.stringify([imageId])}::jsonb`))
+        .returning();
+    return product ?? null;
+};
+
+export type ReorderResult =
+    | { kind: "ok"; product: typeof products.$inferSelect }
+    | { kind: "missing" }
+    | { kind: "mismatch" };
+
+/** Sets the image order (first = main). `order` must contain exactly the product's current ids. */
+export const setProductImageOrder = async (id: string, order: string[]): Promise<ReorderResult> =>
+    db.transaction(async (tx) => {
+        const [current] = await tx
+            .select({ images: products.images })
+            .from(products)
+            .where(eq(products.id, id))
+            .for("update");
+        if (!current) return { kind: "missing" } as const;
+
+        const same =
+            current.images.length === order.length &&
+            [...current.images].sort().join() === [...order].sort().join();
+        if (!same) return { kind: "mismatch" } as const;
+
+        const [product] = await tx
+            .update(products)
+            .set({ images: order, updatedAt: new Date() })
+            .where(eq(products.id, id))
+            .returning();
+        return { kind: "ok", product } as const;
+    });
 
 // Generate an AI-powered description for a product
 export const generateProductDescription = async (
