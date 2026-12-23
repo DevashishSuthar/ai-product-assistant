@@ -1,61 +1,42 @@
-import { useCallback, useEffect, useRef } from 'react'
-import { useFieldArray, useForm } from 'react-hook-form'
+import { useCallback, useEffect, type ComponentProps } from 'react'
+import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { Plus, X } from 'lucide-react'
 
 import { ApiError } from '../../lib/http-client'
-import { CATEGORIES, FITS, SIZE_PRESETS } from '../../constants/catalog'
+import { MAX_IMAGES } from '../../lib/images'
+import { getErrorMessage } from '../../lib/utils'
+import { CATEGORIES, FITS } from '../../constants/catalog'
 import { EMPTY_PRODUCT_FORM, formValuesToPayload, productToFormValues } from '../../lib/productForm'
-import { MAX_SIZES, productFormSchema, type ProductFormValues } from '../../schemas/product'
+import { productFormSchema, type ProductFormValues } from '../../schemas/product'
+import { useProductImages } from '../../hooks/useProductImages'
 import type { Product, ProductInput } from '../../types/api'
+import Button from '../shared/Button'
+import { Field, inputClass } from '../shared/FormField'
+import Modal from '../shared/Modal'
+import ProductImagesField from './ProductImagesField'
+import SizeStockFields from './SizeStockFields'
 
 type TextField = 'sku' | 'name' | 'category' | 'description' | 'price' | 'color' | 'fit' | 'material'
 
-const FOCUSABLE =
-  'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
-
-const inputClass = (invalid: boolean) =>
-  `w-full px-0 py-1.5 bg-transparent border-0 border-b ${
-    invalid ? 'border-stamp-red' : 'border-ink-faint focus:border-ink'
-  } rounded-none text-sm text-ink placeholder-ink-faint outline-none transition-colors`
-
-const Field = ({
-  id,
-  label,
-  error,
-  hint,
-  children,
-}: {
-  id: string
-  label: string
-  error?: string
-  hint?: string
-  children: React.ReactNode
-}) => (
-  <div className="flex flex-col gap-1">
-    <label htmlFor={`pf-${id}`} className="text-2xs font-medium text-ink-fade">
-      {label}
-    </label>
-    {children}
-    {error ? (
-      <p id={`pf-${id}-error`} className="text-2xs text-stamp-red">
-        {error}
-      </p>
-    ) : hint ? (
-      <p className="text-2xs text-ink-faint">{hint}</p>
-    ) : null}
-  </div>
-)
+/** The shared Field with this dialog's id prefix filled in. */
+const FormField = (props: Omit<ComponentProps<typeof Field>, 'idPrefix'>) => <Field idPrefix="pf" {...props} />
 
 interface ProductFormProps {
   mode: 'create' | 'edit'
   product?: Product | null
-  /** Should reject on failure. An ApiError with a `field` is shown under that field. */
-  onSubmit: (payload: ProductInput) => Promise<void>
+  /**
+   * Should reject on failure. An ApiError with a `field` is shown under that field.
+   * `newImages` are the files picked while creating; the parent uploads them once the product exists.
+   */
+  onSubmit: (payload: ProductInput, newImages: File[]) => Promise<void>
+  /** Edit mode changes images immediately (not on Save); this reports the updated product. */
+  onProductChanged?: (product: Product) => void
+  /** Shown at the top of the dialog, e.g. when a new product was saved but some images failed. */
+  notice?: string | null
   onClose: () => void
 }
 
-const ProductForm = ({ mode, product, onSubmit, onClose }: ProductFormProps) => {
+const ProductForm = ({ mode, product, onSubmit, onProductChanged, notice, onClose }: ProductFormProps) => {
   const {
     register,
     control,
@@ -69,56 +50,23 @@ const ProductForm = ({ mode, product, onSubmit, onClose }: ProductFormProps) => 
     defaultValues: product ? productToFormValues(product) : EMPTY_PRODUCT_FORM,
     mode: 'onTouched',
   })
-  const { fields, append, remove, replace } = useFieldArray({ control, name: 'sizes' })
 
-  const dialogRef = useRef<HTMLDivElement>(null)
+  const images = useProductImages({ mode, product, onProductChanged })
 
   const requestClose = useCallback(() => {
-    if (isSubmitting) return
-    if (isDirty && !window.confirm('Discard your changes?')) return
+    if (isSubmitting || images.busy) return
+    if ((isDirty || images.stagedFiles.length > 0) && !window.confirm('Discard your changes?')) return
     onClose()
-  }, [isSubmitting, isDirty, onClose])
+  }, [isSubmitting, images.busy, images.stagedFiles.length, isDirty, onClose])
 
-  // Focus the first field, and hand focus back to whatever opened the dialog when it closes
+  // Focus the first field. Escape / Tab trapping / returning focus live in <Modal>.
   useEffect(() => {
-    const opener = document.activeElement as HTMLElement | null
     setFocus(mode === 'create' ? 'sku' : 'name')
-    return () => opener?.focus?.()
   }, [mode, setFocus])
-
-  // Escape closes; Tab stays inside the dialog
-  useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        e.preventDefault()
-        requestClose()
-        return
-      }
-      const dialog = dialogRef.current
-      if (e.key !== 'Tab' || !dialog) return
-      const items = Array.from(dialog.querySelectorAll<HTMLElement>(FOCUSABLE))
-      if (items.length === 0) return
-      const first = items[0]
-      const last = items[items.length - 1]
-      const active = document.activeElement
-      if (!dialog.contains(active)) {
-        e.preventDefault()
-        first.focus()
-      } else if (e.shiftKey && active === first) {
-        e.preventDefault()
-        last.focus()
-      } else if (!e.shiftKey && active === last) {
-        e.preventDefault()
-        first.focus()
-      }
-    }
-    document.addEventListener('keydown', onKeyDown)
-    return () => document.removeEventListener('keydown', onKeyDown)
-  }, [requestClose])
 
   const submit = handleSubmit(async values => {
     try {
-      await onSubmit(formValuesToPayload(values))
+      await onSubmit(formValuesToPayload(values), images.stagedFiles)
     } catch (e) {
       if (e instanceof ApiError && e.field && e.field in values) {
         const field = e.field as keyof ProductFormValues
@@ -127,7 +75,7 @@ const ProductForm = ({ mode, product, onSubmit, onClose }: ProductFormProps) => 
       } else {
         setError('root.server', {
           type: 'server',
-          message: e instanceof Error ? e.message : 'Could not save the product. Try again.',
+          message: getErrorMessage(e, 'Could not save the product. Try again.'),
         })
       }
     }
@@ -144,189 +92,97 @@ const ProductForm = ({ mode, product, onSubmit, onClose }: ProductFormProps) => 
     }
   }
 
-  // Switching preset keeps quantities for sizes that exist in both sets
-  const applyPreset = (sizes: string[]) => {
-    const current = new Map(getValues('sizes').map(r => [r.size.trim(), r.qty] as const))
-    replace(sizes.map(size => ({ size, qty: current.get(size) ?? '0' })))
-  }
-
-  const sizesError = errors.sizes as unknown as { message?: string; root?: { message?: string } } | undefined
-  const sizesMessage = sizesError?.root?.message ?? sizesError?.message
-
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center">
-      <div className="absolute inset-0 bg-black/70 backdrop-blur-[2px]" onClick={requestClose} />
-      <div
-        ref={dialogRef}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="pf-title"
-        className="relative z-10 w-full max-w-lg max-h-[90vh] overflow-y-auto bg-card shadow-modal p-6"
-      >
-        <span className="index-card-rule" aria-hidden="true" />
-        <h3 id="pf-title" className="font-display text-lg font-semibold text-ink mb-5">
-          {mode === 'create' ? 'Product Entry' : 'Edit Entry'}
-        </h3>
+    <Modal onClose={requestClose} labelledBy="pf-title" className="max-w-lg p-6">
+      <h3 id="pf-title" className="text-lg font-semibold text-ink mb-5">
+        {mode === 'create' ? 'New product' : 'Edit product'}
+      </h3>
 
-        <form onSubmit={submit} noValidate className="flex flex-col gap-4">
-          <div className="grid grid-cols-2 gap-4">
-            <Field id="sku" label="SKU *" error={errors.sku?.message} hint="Unique, no spaces">
-              <input {...text('sku')} autoComplete="off" placeholder="e.g. TEE-007" />
-            </Field>
-            <Field id="price" label="Price (₹, whole rupees) *" error={errors.price?.message}>
-              <input {...text('price')} inputMode="numeric" autoComplete="off" placeholder="e.g. 1999" />
-            </Field>
-          </div>
+      {notice && (
+        <p role="alert" className="mb-4 text-xs text-stamp-red">
+          {notice}
+        </p>
+      )}
 
-          <Field id="name" label="Name *" error={errors.name?.message}>
-            <input {...text('name')} autoComplete="off" placeholder="e.g. Heavyweight Boxy Tee - Black" />
-          </Field>
+      <form onSubmit={submit} noValidate className="flex flex-col gap-4">
+        <div className="grid grid-cols-2 gap-4">
+          <FormField id="sku" label="SKU *" error={errors.sku?.message} hint="Unique, no spaces">
+            <input {...text('sku')} autoComplete="off" placeholder="e.g. TEE-007" />
+          </FormField>
+          <FormField id="price" label="Price (₹, whole rupees) *" error={errors.price?.message}>
+            <input {...text('price')} inputMode="numeric" autoComplete="off" placeholder="e.g. 1999" />
+          </FormField>
+        </div>
 
-          <Field id="category" label="Category *" error={errors.category?.message}>
-            <input {...text('category')} list="category-options" autoComplete="off" placeholder="e.g. Hoodies & Sweatshirts" />
-          </Field>
+        <FormField id="name" label="Name *" error={errors.name?.message}>
+          <input {...text('name')} autoComplete="off" placeholder="e.g. Heavyweight Boxy Tee - Black" />
+        </FormField>
 
-          <Field id="description" label="Description *" error={errors.description?.message}>
-            <textarea {...text('description')} rows={3} placeholder="Fabric, cut, how it wears, what to pair it with…" />
-          </Field>
+        <FormField id="category" label="Category *" error={errors.category?.message}>
+          <input {...text('category')} list="category-options" autoComplete="off" placeholder="e.g. Hoodies & Sweatshirts" />
+        </FormField>
 
-          <div className="grid grid-cols-2 gap-4">
-            <Field id="color" label="Colour" error={errors.color?.message}>
-              <input {...text('color')} autoComplete="off" placeholder="e.g. Black" />
-            </Field>
-            <Field id="fit" label="Fit" error={errors.fit?.message}>
-              <input {...text('fit')} list="fit-options" autoComplete="off" placeholder="e.g. Oversized" />
-            </Field>
-          </div>
+        <FormField id="description" label="Description *" error={errors.description?.message}>
+          <textarea {...text('description')} rows={3} placeholder="Fabric, cut, how it wears, what to pair it with…" />
+        </FormField>
 
-          <Field id="material" label="Material" error={errors.material?.message}>
-            <input {...text('material')} autoComplete="off" placeholder="e.g. 100% cotton, 240 GSM" />
-          </Field>
+        <div className="grid grid-cols-2 gap-4">
+          <FormField id="color" label="Colour" error={errors.color?.message}>
+            <input {...text('color')} autoComplete="off" placeholder="e.g. Black" />
+          </FormField>
+          <FormField id="fit" label="Fit" error={errors.fit?.message}>
+            <input {...text('fit')} list="fit-options" autoComplete="off" placeholder="e.g. Oversized" />
+          </FormField>
+        </div>
 
-          <fieldset className="flex flex-col gap-2 border-0 p-0 m-0 min-w-0">
-            <legend className="text-2xs font-medium text-ink-fade mb-1.5">Sizes &amp; stock</legend>
+        <FormField id="material" label="Material" error={errors.material?.message}>
+          <input {...text('material')} autoComplete="off" placeholder="e.g. 100% cotton, 240 GSM" />
+        </FormField>
 
-            <div className="flex flex-wrap items-center gap-1.5">
-              {SIZE_PRESETS.map(p => (
-                <button
-                  key={p.label}
-                  type="button"
-                  onClick={() => applyPreset(p.sizes)}
-                  className="px-2 py-1 text-2xs rounded-md border border-line bg-transparent text-ink-fade hover:text-ink hover:border-ink-faint cursor-pointer transition-colors"
-                >
-                  {p.label}
-                </button>
-              ))}
-              <button
-                type="button"
-                onClick={() => append({ size: '', qty: '0' })}
-                disabled={fields.length >= MAX_SIZES}
-                className="flex items-center gap-1 px-2 py-1 text-2xs rounded-md border border-line bg-transparent text-ink-fade hover:text-ink hover:border-ink-faint cursor-pointer transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                <Plus size={11} aria-hidden="true" /> Add size
-              </button>
-              {fields.length > 0 && (
-                <button
-                  type="button"
-                  onClick={() => replace([])}
-                  className="px-2 py-1 text-2xs rounded-md border-none bg-transparent text-ink-faint hover:text-stamp-red cursor-pointer transition-colors"
-                >
-                  Clear
-                </button>
-              )}
-            </div>
+        <ProductImagesField
+          items={images.items}
+          max={MAX_IMAGES}
+          onAdd={images.add}
+          onRemove={images.remove}
+          onMakeMain={images.makeMain}
+          busy={images.busy || isSubmitting}
+          busyKey={images.busyKey}
+          message={images.message?.text}
+          messageIsError={images.message?.error}
+          hint={mode === 'create' ? 'Images upload when you save the product. The first image is the main one.' : undefined}
+        />
 
-            {fields.length === 0 ? (
-              <p className="text-2xs text-ink-faint">Pick a size set or add sizes to track stock. Leave empty if you don't track sizes.</p>
-            ) : (
-              <div className="flex flex-col gap-2">
-                <div className="grid grid-cols-[1fr_1fr_auto] gap-3 text-2xs text-ink-faint">
-                  <span>Size</span>
-                  <span>In stock</span>
-                  <span className="w-6" />
-                </div>
-                {fields.map((field, i) => {
-                  const rowErrors = errors.sizes?.[i]
-                  return (
-                    <div key={field.id} className="grid grid-cols-[1fr_1fr_auto] gap-3 items-start">
-                      <div className="flex flex-col gap-0.5">
-                        <input
-                          {...register(`sizes.${i}.size`)}
-                          aria-label={`Size, row ${i + 1}`}
-                          aria-invalid={rowErrors?.size ? true : undefined}
-                          autoComplete="off"
-                          placeholder="e.g. M"
-                          className={inputClass(Boolean(rowErrors?.size))}
-                        />
-                        {rowErrors?.size && <p className="text-2xs text-stamp-red">{rowErrors.size.message}</p>}
-                      </div>
-                      <div className="flex flex-col gap-0.5">
-                        <input
-                          {...register(`sizes.${i}.qty`)}
-                          aria-label={`Stock for ${field.size || `row ${i + 1}`}`}
-                          aria-invalid={rowErrors?.qty ? true : undefined}
-                          inputMode="numeric"
-                          autoComplete="off"
-                          className={inputClass(Boolean(rowErrors?.qty))}
-                        />
-                        {rowErrors?.qty && <p className="text-2xs text-stamp-red">{rowErrors.qty.message}</p>}
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => remove(i)}
-                        aria-label={`Remove ${field.size || `row ${i + 1}`}`}
-                        className="mt-1 flex items-center justify-center w-6 h-6 rounded-md border-none bg-transparent text-ink-faint hover:text-stamp-red cursor-pointer"
-                      >
-                        <X size={13} aria-hidden="true" />
-                      </button>
-                    </div>
-                  )
-                })}
-              </div>
-            )}
-            {sizesMessage && <p className="text-2xs text-stamp-red">{sizesMessage}</p>}
-          </fieldset>
+        <SizeStockFields control={control} register={register} getValues={getValues} errors={errors} />
 
-          <Field id="status" label="Status">
-            <select {...register('status')} id="pf-status" className={inputClass(false)}>
-              <option value="active" className="bg-card">Active (visible in store and chat)</option>
-              <option value="draft" className="bg-card">Draft (hidden)</option>
-            </select>
-          </Field>
+        <FormField id="status" label="Status">
+          <select {...register('status')} id="pf-status" className={inputClass(false)}>
+            <option value="active" className="bg-card">Active (visible in store and chat)</option>
+            <option value="draft" className="bg-card">Draft (hidden)</option>
+          </select>
+        </FormField>
 
-          <datalist id="category-options">
-            {CATEGORIES.map(c => <option key={c} value={c} />)}
-          </datalist>
-          <datalist id="fit-options">
-            {FITS.map(f => <option key={f} value={f} />)}
-          </datalist>
+        <datalist id="category-options">
+          {CATEGORIES.map(c => <option key={c} value={c} />)}
+        </datalist>
+        <datalist id="fit-options">
+          {FITS.map(f => <option key={f} value={f} />)}
+        </datalist>
 
-          {errors.root?.server?.message && (
-            <p role="alert" className="text-xs text-stamp-red">
-              {errors.root.server.message}
-            </p>
-          )}
+        {errors.root?.server?.message && (
+          <p role="alert" className="text-xs text-stamp-red">
+            {errors.root.server.message}
+          </p>
+        )}
 
-          <div className="flex gap-2 mt-2 justify-end">
-            <button
-              type="button"
-              onClick={requestClose}
-              className="px-4 py-2 text-xs font-semibold font-display text-ink border border-smoke bg-transparent hover:bg-ink/5 rounded-md transition-colors"
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              disabled={isSubmitting}
-              className="px-4 py-2 text-xs font-semibold font-display text-void bg-lime hover:bg-lime-hover disabled:opacity-50 disabled:cursor-not-allowed rounded-md transition-colors"
-            >
-              {isSubmitting ? 'Saving…' : mode === 'create' ? 'File It' : 'Save Changes'}
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
+        <div className="flex gap-2 mt-2 justify-end">
+          <Button type="button" variant="ghost" size="md" onClick={requestClose}>Cancel</Button>
+          <Button type="submit" variant="primary" size="md" disabled={isSubmitting || images.busy}>
+            {isSubmitting ? 'Saving…' : mode === 'create' ? 'Create product' : 'Save changes'}
+          </Button>
+        </div>
+      </form>
+    </Modal>
   )
 }
 
-export default ProductForm
+export default ProductForm;
