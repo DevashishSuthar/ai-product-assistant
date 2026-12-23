@@ -3,6 +3,18 @@ import * as service from '../services/chatlog';
 import logger from '../configs/logger';
 import { isUuid } from '../utils/validation';
 
+const MAX_TRACE_CHARS = 20_000;
+
+/** The trace comes from the browser, so keep it only if it is a plain object of a sane size. */
+const sanitizeTrace = (raw: unknown): Record<string, unknown> | null => {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  try {
+    return JSON.stringify(raw).length <= MAX_TRACE_CHARS ? (raw as Record<string, unknown>) : null;
+  } catch {
+    return null;
+  }
+};
+
 export const listChatLogs = async (req: Request, res: Response): Promise<void> => {
   try {
     const limit  = Math.min(Math.max(parseInt(req.query.limit as string) || 100, 1), 500);
@@ -31,11 +43,12 @@ export const getChatLog = async (req: Request, res: Response): Promise<void> => 
 
 export const createChatLog = async (req: Request, res: Response): Promise<void> => {
   try {
-    const { sessionId, userQuery, aiResponse, messageCount } = (req.body ?? {}) as {
+    const { sessionId, userQuery, aiResponse, messageCount, trace } = (req.body ?? {}) as {
       sessionId: string;
       userQuery: string;
       aiResponse: string;
       messageCount?: number;
+      trace?: unknown;
     };
     if (
       typeof sessionId !== 'string' || !sessionId.trim() ||
@@ -50,6 +63,7 @@ export const createChatLog = async (req: Request, res: Response): Promise<void> 
       userQuery,
       aiResponse,
       messageCount: Number.isInteger(messageCount) ? messageCount : 1,
+      trace: sanitizeTrace(trace),
     });
     res.status(201).json(log);
   } catch (error) {

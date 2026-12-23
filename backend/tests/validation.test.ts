@@ -1,7 +1,7 @@
 import { expect, it } from "vitest";
 import { parseProductInput } from "../src/utils/validation";
 
-const base = { name: "Shoe", description: "Light", category: "Running" };
+const base = { sku: "SH-001", name: "Shoe", description: "Light", category: "Running" };
 
 it.each([[[1]], [true], [{}], [-1], [1.5], ["abc"]])("rejects price %j", (price) => {
   expect(parseProductInput({ ...base, price }).error).toBe('"price" must be a non-negative integer');
