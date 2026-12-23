@@ -3,10 +3,12 @@ import { ArrowRight } from 'lucide-react'
 
 import type { AdminTab } from '../../types'
 import StatCard from './StatCard'
+import Alert from '../shared/Alert'
 import Badge from '../shared/Badge'
 import Button from '../shared/Button'
 import { adminService } from '../../services/admin'
 import { chatLogService } from '../../services/chatlog'
+import { formatTime, getErrorMessage } from '../../lib/utils'
 import { type AdminStats, type ChatLogRecord } from '../../types/api'
 
 const OverviewTab = ({ onNav }: { onNav: (tab: AdminTab) => void }) => {
@@ -19,7 +21,7 @@ const OverviewTab = ({ onNav }: { onNav: (tab: AdminTab) => void }) => {
   useEffect(() => {
     adminService.getStats()
       .then(setStats)
-      .catch(e => setError(e instanceof Error ? e.message : 'Failed to load stats'))
+      .catch(e => setError(getErrorMessage(e, 'Failed to load stats')))
       .finally(() => setLoading(false))
   }, [])
 
@@ -60,11 +62,7 @@ const OverviewTab = ({ onNav }: { onNav: (tab: AdminTab) => void }) => {
         </div>
       </div>
 
-      {error && (
-        <div className="px-4 py-3 bg-stamp-red/8 border border-stamp-red/40 rounded-md text-xs text-stamp-red">
-          {error} — make sure the backend is running
-        </div>
-      )}
+      {error && <Alert>{error} — make sure the backend is running</Alert>}
 
       {/* Stats grid */}
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
@@ -77,10 +75,10 @@ const OverviewTab = ({ onNav }: { onNav: (tab: AdminTab) => void }) => {
           ))
         ) : stats && (
           <>
-            <StatCard label="Total Products"  value={stats.totalProducts} />
-              <StatCard label="Indexed" value={stats.indexedProducts} sub={`${stats.indexedPercent}% of catalog`} color="#3F6B4A" />
-              <StatCard label="Pending" value={stats.pendingProducts} color="#A9803F" />
-              <StatCard label="Failed" value={stats.failedProducts} color={stats.failedProducts > 0 ? '#A23B2E' : undefined} />
+              <StatCard label="Total Products" value={stats.totalProducts} />
+              <StatCard label="Indexed" value={stats.indexedProducts} sub={`${stats.indexedPercent}% of catalog`} tone="green" />
+              <StatCard label="Pending" value={stats.pendingProducts} tone="amber" />
+              <StatCard label="Failed" value={stats.failedProducts} tone={stats.failedProducts > 0 ? 'red' : undefined} />
           </>
         )}
       </div>
@@ -131,7 +129,7 @@ const OverviewTab = ({ onNav }: { onNav: (tab: AdminTab) => void }) => {
             recentLogs.map(log => (
               <div key={log.id} className="flex items-center justify-between px-2.5 py-2 bg-paper-thermal rounded-md">
                 <span className="text-xs text-ink-fade truncate">{log.userQuery}</span>
-                <span className="text-2xs text-ink-faint shrink-0 ml-2">{new Date(log.createdAt).toLocaleTimeString()}</span>
+                <span className="text-2xs text-ink-faint shrink-0 ml-2">{formatTime(log.createdAt)}</span>
               </div>
             ))
           )}

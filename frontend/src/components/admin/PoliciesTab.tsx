@@ -1,10 +1,15 @@
 import { Fragment, useState, useEffect } from 'react'
-import { ChevronRight, FileText, Loader2, Pencil, Plus, RefreshCw, RotateCw, Trash2 } from 'lucide-react'
+import { ChevronRight, FileText, Pencil, Plus, RefreshCw, RotateCw, Trash2 } from 'lucide-react'
 
 import { adminService } from '../../services/admin'
 import type { PolicyInput, PolicyRecord } from '../../types/api'
+import { formatDate, getErrorMessage, unique } from '../../lib/utils'
 import { AdminTable, Th, Tr, Td } from '../shared/AdminTable'
+import Alert from '../shared/Alert'
 import Badge from '../shared/Badge'
+import Button from '../shared/Button'
+import ConfirmDialog from '../shared/ConfirmDialog'
+import { EmptyState, LoadingState } from '../shared/States'
 import PolicyForm from './PolicyForm'
 
 // The chat retrieves a policy when it is Active AND has a vector (searchPolicies in the API)
@@ -17,11 +22,6 @@ const chatState = (p: PolicyRecord): { label: string; className: string } => {
   if (p.embeddingStatus !== 'indexed') return { label: 'Live, index outdated', className: 'text-paper-kraft-darker' }
   return { label: 'Live in chat', className: 'text-stamp-green' }
 }
-
-const formatDate = (iso: string) =>
-  new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })
-
-const message = (e: unknown, fallback: string) => (e instanceof Error ? e.message : fallback)
 
 const PoliciesTab = () => {
   const [policies, setPolicies] = useState<PolicyRecord[]>([])
@@ -41,7 +41,7 @@ const PoliciesTab = () => {
     let cancelled = false
     adminService.getPolicies()
       .then(data => { if (!cancelled) setPolicies(data) })
-      .catch((e: unknown) => { if (!cancelled) setError(message(e, 'Failed to load policies')) })
+      .catch((e: unknown) => { if (!cancelled) setError(getErrorMessage(e, 'Failed to load policies')) })
       .finally(() => { if (!cancelled) setLoading(false) })
     return () => { cancelled = true }
   }, [])
@@ -52,7 +52,7 @@ const PoliciesTab = () => {
       setError(null)
       setPolicies(await adminService.getPolicies())
     } catch (e: unknown) {
-      setError(message(e, 'Failed to load policies'))
+      setError(getErrorMessage(e, 'Failed to load policies'))
     } finally {
       setLoading(false)
     }
@@ -91,7 +91,8 @@ const PoliciesTab = () => {
       setPolicies(prev => prev.filter(p => p.id !== deleteTarget.id))
       setDeleteTarget(null)
     } catch (e: unknown) {
-      setError(message(e, 'Failed to delete'))
+      setError(getErrorMessage(e, 'Failed to delete'))
+      setDeleteTarget(null)
     } finally {
       setDeleting(false)
     }
@@ -105,7 +106,7 @@ const PoliciesTab = () => {
       const updated = await adminService.reindexPolicy(p.id)
       setPolicies(prev => prev.map(x => (x.id === updated.id ? updated : x)))
     } catch (e: unknown) {
-      setError(message(e, 'Re-index failed'))
+      setError(getErrorMessage(e, 'Re-index failed'))
       // The API records the failure on the row, so pull the new status/error
       void adminService.getPolicies().then(setPolicies).catch(() => { })
     } finally {
@@ -127,7 +128,7 @@ const PoliciesTab = () => {
         setNotice(`Re-indexed ${pol ? `${pol.indexed} policies` : 'policies'} and ${result.products?.indexed ?? 0} products.`)
       }
     } catch (e: unknown) {
-      setError(message(e, 'Re-index failed'))
+      setError(getErrorMessage(e, 'Re-index failed'))
     } finally {
       setReindexingAll(false)
     }
@@ -137,7 +138,7 @@ const PoliciesTab = () => {
   const draftCount = policies.filter(p => p.status === 'draft').length
   const failedCount = policies.filter(p => p.embeddingStatus === 'failed').length
   const needAttention = policies.filter(p => p.status === 'active' && p.embeddingStatus !== 'indexed').length
-  const existingTypes = Array.from(new Set(policies.map(p => p.type)))
+  const existingTypes = unique(policies.map(p => p.type))
 
   return (
     <div className="flex-1 h-full overflow-y-auto p-6 flex flex-col gap-5">
@@ -150,45 +151,23 @@ const PoliciesTab = () => {
           </p>
         </div>
         <div className="flex items-center gap-2">
-          <button
-            onClick={refresh}
-            disabled={loading || reindexingAll}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-line bg-transparent text-xs font-medium text-mist hover:bg-white/5 cursor-pointer disabled:opacity-50 disabled:cursor-wait"
-          >
+          <Button variant="ghost" onClick={refresh} disabled={loading || reindexingAll}>
             <RefreshCw size={12} className={loading ? 'animate-spin' : ''} aria-hidden="true" />
             Refresh
-          </button>
-          <button
-            onClick={reindexEverything}
-            disabled={reindexingAll || loading}
-            title="Re-embeds every policy and every product"
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-line bg-transparent text-xs font-medium text-mist hover:bg-white/5 cursor-pointer disabled:opacity-50 disabled:cursor-wait"
-          >
+          </Button>
+          <Button variant="ghost" onClick={reindexEverything} disabled={reindexingAll || loading} title="Re-embeds every policy and every product">
             <RotateCw size={12} className={reindexingAll ? 'animate-spin' : ''} aria-hidden="true" />
             {reindexingAll ? 'Re-indexing…' : 'Re-index all'}
-          </button>
-          <button
-            onClick={openCreate}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-md border-none bg-lime text-void text-xs font-semibold cursor-pointer hover:bg-lime-hover transition-colors"
-          >
+          </Button>
+          <Button variant="primary" onClick={openCreate}>
             <Plus size={13} aria-hidden="true" /> New policy
-          </button>
+          </Button>
         </div>
       </div>
 
-      {error && (
-        <div role="alert" className="px-4 py-3 bg-stamp-red/8 border border-stamp-red/40 rounded-md text-xs text-stamp-red flex items-center justify-between">
-          {error}
-          <button onClick={() => setError(null)} aria-label="Dismiss" className="text-stamp-red/60 hover:text-stamp-red ml-4 bg-transparent border-none cursor-pointer">✕</button>
-        </div>
-      )}
+      {error && <Alert onDismiss={() => setError(null)}>{error}</Alert>}
 
-      {notice && (
-        <div role="status" className="px-4 py-3 bg-paper-kraft/10 border border-paper-kraft/40 rounded-md text-xs text-paper-kraft-darker flex items-center justify-between">
-          {notice}
-          <button onClick={() => setNotice(null)} aria-label="Dismiss" className="ml-4 bg-transparent border-none cursor-pointer text-paper-kraft-darker/70 hover:text-paper-kraft-darker">✕</button>
-        </div>
-      )}
+      {notice && <Alert tone="notice" onDismiss={() => setNotice(null)}>{notice}</Alert>}
 
       {!loading && policies.length > 0 && (
         <dl className="grid grid-cols-2 sm:grid-cols-4 gap-2">
@@ -208,19 +187,14 @@ const PoliciesTab = () => {
 
       <div className="border border-line rounded-md overflow-x-auto bg-paper-thermal shadow-card">
         {loading && policies.length === 0 ? (
-          <div className="flex items-center justify-center py-16 gap-2 text-ink-fade text-sm">
-            <Loader2 size={16} className="animate-spin text-stamp-blue" />
-            Loading policies…
-          </div>
+          <LoadingState label="Loading policies…" />
         ) : policies.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-16 text-ink-fade">
-            <FileText size={30} className="mb-3 text-ink-faint" />
-              <p className="text-sm">No policies yet</p>
-              <button onClick={openCreate} className="mt-3 text-xs text-stamp-blue hover:text-ink underline underline-offset-2 bg-transparent border-none cursor-pointer">
+            <EmptyState icon={FileText} title="No policies yet">
+              <button onClick={openCreate} className="text-xs text-stamp-blue hover:text-ink underline underline-offset-2 bg-transparent border-none cursor-pointer">
                 Add your first policy
               </button>
-              <p className="text-2xs mt-2">or run <code>pnpm seed:policies</code> on the API to load the starter set.</p>
-          </div>
+              <p className="text-2xs">or run <code>pnpm seed:policies</code> on the API to load the starter set.</p>
+            </EmptyState>
         ) : (
           <AdminTable>
             <thead>
@@ -266,9 +240,7 @@ const PoliciesTab = () => {
                         </span>
                       </Td>
                       <Td>
-                        <span className={`inline-block px-2 py-0.5 text-2xs font-medium rounded-md border ${p.status === 'active' ? 'text-stamp-green border-stamp-green/40' : 'text-ink-fade border-line'}`}>
-                          {p.status === 'active' ? 'Active' : 'Draft'}
-                        </span>
+                        <Badge variant={p.status} />
                       </Td>
                       <Td>
                         <div className="flex items-center gap-2" title={p.embeddingError ?? undefined}>
@@ -282,26 +254,15 @@ const PoliciesTab = () => {
                       <Td className="whitespace-nowrap">{formatDate(p.updatedAt)}</Td>
                       <Td>
                         <div className="flex items-center justify-end gap-1.5">
-                          <button
-                            onClick={() => openEdit(p)}
-                            className="flex items-center gap-1 px-2 py-1 text-2xs font-medium bg-paper-thermal hover:bg-paper-thermal-edge text-ink-fade hover:text-ink rounded-md border border-line transition-colors cursor-pointer"
-                          >
+                          <Button variant="ghost" size="xs" onClick={() => openEdit(p)}>
                             <Pencil size={11} aria-hidden="true" /> Edit
-                          </button>
-                          <button
-                            onClick={() => reindexOne(p)}
-                            disabled={busy || reindexingAll}
-                            aria-label={`Re-index ${p.title}`}
-                            className="flex items-center gap-1 px-2 py-1 text-2xs font-medium bg-paper-thermal hover:bg-paper-thermal-edge text-ink-fade hover:text-ink rounded-md border border-line transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-wait"
-                          >
+                          </Button>
+                          <Button variant="ghost" size="xs" onClick={() => reindexOne(p)} disabled={busy || reindexingAll} aria-label={`Re-index ${p.title}`}>
                             <RotateCw size={11} className={busy ? 'animate-spin' : ''} aria-hidden="true" /> Re-index
-                          </button>
-                          <button
-                            onClick={() => setDeleteTarget(p)}
-                            className="flex items-center gap-1 px-2 py-1 text-2xs font-medium bg-stamp-red/8 hover:bg-stamp-red/15 text-stamp-red rounded-md border border-stamp-red/25 transition-colors cursor-pointer"
-                          >
+                          </Button>
+                          <Button variant="danger-ghost" size="xs" onClick={() => setDeleteTarget(p)}>
                             <Trash2 size={11} aria-hidden="true" /> Delete
-                          </button>
+                          </Button>
                         </div>
                       </Td>
                     </Tr>
@@ -332,7 +293,6 @@ const PoliciesTab = () => {
         </p>
       )}
 
-      {/* Create / Edit dialog (react-hook-form + zod) */}
       {modalMode && (
         <PolicyForm
           key={editing?.id ?? 'new'}
@@ -344,35 +304,11 @@ const PoliciesTab = () => {
         />
       )}
 
-      {/* Delete confirmation */}
       {deleteTarget && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center">
-          <div className="absolute inset-0 bg-black/70 backdrop-blur-[2px]" onClick={() => !deleting && setDeleteTarget(null)} />
-          <div role="alertdialog" aria-modal="true" aria-labelledby="pol-del-title" className="relative z-10 w-full max-w-sm bg-card shadow-modal p-6">
-            <span className="index-card-rule" aria-hidden="true" />
-            <h3 id="pol-del-title" className="font-display text-lg font-semibold text-ink mb-2">Delete policy</h3>
-            <p className="text-xs text-ink-fade leading-relaxed">
-              Delete <span className="text-ink font-medium">"{deleteTarget.title}"</span>? The assistant will stop quoting it
-              immediately. This cannot be undone{deleteTarget.status === 'active' ? '; set it to Draft instead to just hide it' : ''}.
-            </p>
-            <div className="flex gap-2 mt-5 justify-end">
-              <button
-                onClick={() => setDeleteTarget(null)}
-                disabled={deleting}
-                className="px-4 py-2 text-xs font-semibold font-display text-ink border border-smoke bg-transparent hover:bg-ink/5 rounded-md transition-colors cursor-pointer"
-              >
-                Cancel
-              </button>
-              <button
-                onClick={confirmDelete}
-                disabled={deleting}
-                className="px-4 py-2 text-xs font-semibold font-display text-void bg-stamp-red hover:bg-stamp-red/90 disabled:opacity-50 disabled:cursor-not-allowed rounded-md transition-colors cursor-pointer"
-              >
-                {deleting ? 'Deleting…' : 'Delete'}
-              </button>
-            </div>
-          </div>
-        </div>
+        <ConfirmDialog title="Delete policy" busy={deleting} onConfirm={confirmDelete} onCancel={() => setDeleteTarget(null)}>
+          Delete <span className="text-ink font-medium">"{deleteTarget.title}"</span>? The assistant will stop quoting it
+          immediately. This cannot be undone{deleteTarget.status === 'active' ? '; set it to Draft instead to just hide it' : ''}.
+        </ConfirmDialog>
       )}
     </div>
   )

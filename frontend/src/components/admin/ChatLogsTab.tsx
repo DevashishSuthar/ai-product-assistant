@@ -3,10 +3,12 @@ import { ChevronRight, MessageCircle, Loader2 } from 'lucide-react'
 
 import { chatLogService } from '../../services/chatlog'
 import { type ChatLogRecord } from '../../types/api'
+import { formatDateTime, getErrorMessage, truncate } from '../../lib/utils'
 import { AdminTable, Th, Tr, Td } from '../shared/AdminTable'
+import Alert from '../shared/Alert'
+import { LoadingState } from '../shared/States'
 
-const preview = (text: string, max = 110): string =>
-  text.length <= max ? text : text.slice(0, max).trimEnd() + '…'
+const PAGE_SIZE = 50
 
 const ChatLogsTab = () => {
   const [logs,     setLogs]     = useState<ChatLogRecord[]>([])
@@ -14,37 +16,39 @@ const ChatLogsTab = () => {
   const [error,    setError]    = useState<string | null>(null)
   const [expanded, setExpanded] = useState<string | null>(null)
 
+  const [loadingMore, setLoadingMore] = useState(false)
+  const [hasMore, setHasMore] = useState(false)
+
+  const load = (offset: number) =>
+    chatLogService.list(PAGE_SIZE, offset)
+      .then(page => {
+        setLogs(prev => (offset === 0 ? page : [...prev, ...page]))
+        setHasMore(page.length === PAGE_SIZE)
+      })
+      .catch(e => setError(getErrorMessage(e, 'Failed to load chat logs')))
+
   useEffect(() => {
-    chatLogService.list()
-      .then(setLogs)
-      .catch(e => setError(e instanceof Error ? e.message : 'Failed to load chat logs'))
-      .finally(() => setLoading(false))
+    load(0).finally(() => setLoading(false))
   }, [])
 
+  const loadMore = () => {
+    setLoadingMore(true)
+    load(logs.length).finally(() => setLoadingMore(false))
+  }
+
   return (
-    <div className="flex-1 overflow-y-auto p-6 flex flex-col gap-5">
+    <div className="h-full overflow-y-auto p-6 flex flex-col gap-5">
       {/* Header */}
       <div>
         <h3 className="text-sm font-semibold text-ink">All conversations</h3>
         <p className="text-2xs text-ink-fade mt-0.5">
-          {loading ? 'Loading…' : `${logs.length} conversations recorded`}
+          {loading ? 'Loading...' : `${logs.length}${hasMore ? '+' : ''} conversations recorded`}
         </p>
       </div>
 
-      {/* Error */}
-      {error && (
-        <div className="px-4 py-3 bg-stamp-red/8 border border-stamp-red/40 rounded-md text-xs text-stamp-red">
-          {error}
-        </div>
-      )}
+      {error && <Alert>{error}</Alert>}
 
-      {/* Loading skeleton */}
-      {loading && (
-        <div className="bg-card border border-line rounded-md p-6 flex items-center justify-center gap-2 text-sm text-ink-fade shadow-card">
-          <Loader2 size={16} className="animate-spin text-stamp-blue" />
-          Loading chat logs…
-        </div>
-      )}
+      {loading && <LoadingState label="Loading chat logs…" />}
 
       {/* Empty state */}
       {!loading && !error && logs.length === 0 && (
@@ -56,14 +60,14 @@ const ChatLogsTab = () => {
 
       {/* Table */}
       {!loading && logs.length > 0 && (
-        <div className="bg-paper-thermal border border-line rounded-md overflow-x-auto shadow-card">
+        <div className="bg-paper-thermal border border-line rounded-md overflow-auto max-h-[65vh] shadow-card">
           <AdminTable>
             <thead>
               <tr className="bg-card">
-                <Th>Session</Th>
-                <Th>First message</Th>
-                <Th>Turns</Th>
-                <Th>Timestamp</Th>
+                <Th className="sticky top-0 z-10 bg-card">Session</Th>
+                <Th className="sticky top-0 z-10 bg-card">First message</Th>
+                <Th className="sticky top-0 z-10 bg-card">Turns</Th>
+                <Th className="sticky top-0 z-10 bg-card">Timestamp</Th>
               </tr>
             </thead>
             <tbody>
@@ -81,15 +85,12 @@ const ChatLogsTab = () => {
                     </Td>
                     <Td className="text-ink-fade max-w-70">
                       <span className="overflow-hidden text-ellipsis whitespace-nowrap block">
-                        {preview(log.aiResponse)}
+                        {truncate(log.aiResponse, 110)}
                       </span>
                     </Td>
                     <Td className="text-ink-fade text-center">{log.messageCount}</Td>
                     <Td className="text-ink-faint whitespace-nowrap text-2xs">
-                      {new Date(log.createdAt).toLocaleString('en-IN', {
-                        dateStyle: 'medium',
-                        timeStyle: 'short',
-                      })}
+                      {formatDateTime(log.createdAt)}
                     </Td>
                   </Tr>
                   {expanded === log.id && (
@@ -122,6 +123,17 @@ const ChatLogsTab = () => {
             </tbody>
           </AdminTable>
         </div>
+      )}
+
+      {hasMore && (
+        <button
+          onClick={loadMore}
+          disabled={loadingMore}
+          className="self-center px-4 py-2 text-xs font-medium text-ink bg-card border border-line rounded-md hover:bg-paper-thermal disabled:opacity-60 flex items-center gap-2"
+        >
+          {loadingMore && <Loader2 size={12} className="animate-spin" />}
+          Load more
+        </button>
       )}
     </div>
   )

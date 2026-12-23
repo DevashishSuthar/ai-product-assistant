@@ -3,19 +3,17 @@ import { Search, Loader2 } from 'lucide-react'
 
 import { debugService } from '../../services/debug'
 import { useCatalog } from '../../context/catalog'
+import { buildDebugQueries } from '../../lib/suggestions'
+import { getErrorMessage } from '../../lib/utils'
 import { type DebugResult } from '../../types'
+import Alert from '../shared/Alert'
+import { LoadingState } from '../shared/States'
 
-
-const FALLBACK_QUERIES = [
-  'Search the product catalog',
-  'Find top recommendations for my needs',
-  'Compare popular products',
-]
-
+// Theme variables (not hex), so the colours follow the palette in index.css
 const scoreColor = (score: number): string => {
-  if (score >= 0.75) return '#3F6B4A'
-  if (score >= 0.50) return '#A9803F'
-  return '#A23B2E'
+  if (score >= 0.75) return 'var(--color-stamp-green)'
+  if (score >= 0.5) return 'var(--color-paper-kraft-darker)'
+  return 'var(--color-stamp-red)'
 }
 
 const DebugTab = () => {
@@ -37,7 +35,7 @@ const DebugTab = () => {
       const data = await debugService.retrieval(text)
       setResults(data.results)
     } catch (e: unknown) {
-      setError(e instanceof Error ? e.message : 'Search failed')
+      setError(getErrorMessage(e, 'Search failed'))
     } finally {
       setLoading(false)
     }
@@ -48,18 +46,7 @@ const DebugTab = () => {
     runSearch(query)
   }
 
-  const suggestedQueries = useMemo(() => {
-    if (!products.length) return FALLBACK_QUERIES
-
-    const categories = Array.from(new Set(products.map(p => p.category))).slice(0, 3)
-    const brands = Array.from(new Set(products.map(p => p.name.split(' ')[0]))).slice(0, 2)
-
-    const queries: string[] = []
-    if (categories[0]) queries.push(`Top ${categories[0].toLowerCase()} products`)
-    if (categories[1]) queries.push(`Best ${categories[1].toLowerCase()} for everyday use`)
-    if (brands.length >= 2) queries.push(`Compare ${brands[0]} vs ${brands[1]}`)
-    return queries.length ? queries : FALLBACK_QUERIES
-  }, [products])
+  const suggestedQueries = useMemo(() => buildDebugQueries(products), [products])
 
   return (
     <div className="flex-1 overflow-y-auto p-6 flex flex-col gap-5">
@@ -103,20 +90,9 @@ const DebugTab = () => {
         ))}
       </div>
 
-      {/* Error */}
-      {error && (
-        <div className="px-4 py-3 bg-stamp-red/8 border border-stamp-red/40 rounded-md text-sm text-stamp-red">
-          {error}
-        </div>
-      )}
+      {error && <Alert>{error}</Alert>}
 
-      {/* Loading */}
-      {loading && (
-        <div className="flex items-center justify-center py-16 gap-2 text-sm text-ink-fade">
-          <Loader2 size={16} className="animate-spin text-stamp-blue" />
-          Searching…
-        </div>
-      )}
+      {loading && <LoadingState label="Searching…" />}
 
       {/* Empty state */}
       {!loading && results?.length === 0 && (
@@ -147,7 +123,7 @@ const DebugTab = () => {
               >
                 <div className="flex items-start gap-4">
                   {/* Rank */}
-                  <div className="font-display text-[26px] font-semibold leading-none shrink-0 w-10 text-center select-none text-ink-faint">
+                  <div className="text-[26px] font-semibold leading-none shrink-0 w-10 text-center select-none text-ink-faint">
                     {String(chunk.rank).padStart(2, '0')}
                   </div>
 
@@ -166,7 +142,7 @@ const DebugTab = () => {
                   </div>
 
                   <div className="shrink-0 text-right flex flex-col items-end gap-1.5">
-                    <p className="font-display text-xl font-semibold leading-none" style={{ color }}>
+                    <p className="text-xl font-semibold leading-none" style={{ color }}>
                       {(chunk.similarity * 100).toFixed(1)}%
                     </p>
                     <p className="text-2xs text-ink-fade">similarity</p>

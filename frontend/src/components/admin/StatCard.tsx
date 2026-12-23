@@ -1,35 +1,21 @@
-import type { ReactNode } from 'react'
-import { TrendingUp, TrendingDown } from 'lucide-react'
+const TONES = {
+  green: 'text-stamp-green',
+  amber: 'text-paper-kraft-darker',
+  red: 'text-stamp-red',
+} as const
 
 interface StatCardProps {
   label: string
   value: string | number
   sub?: string
-  color?: string
-  icon?: ReactNode
-  trend?: 'up' | 'down'
-  trendValue?: number
+  /** Colours the number. Leave out for the default text colour. */
+  tone?: keyof typeof TONES
 }
 
-const StatCard = ({ label, value, sub, color, icon, trend, trendValue }: StatCardProps) => (
+const StatCard = ({ label, value, sub, tone }: StatCardProps) => (
   <div className="bg-card border border-line rounded-md px-4 py-3.5 shadow-card">
-    <div className="flex items-start justify-between mb-2.5">
-      <p className="text-2xs text-ink-fade font-semibold">{label}</p>
-      {icon && <div className="text-stamp-blue">{icon}</div>}
-    </div>
-
-    <div className="flex items-baseline gap-2">
-      <p className="font-display text-3xl font-semibold leading-none" style={{ color: color ?? 'var(--color-ink)' }}>
-        {value}
-      </p>
-      {trend && trendValue !== undefined && (
-        <div className={`flex items-center gap-0.5 text-2xs font-semibold ${trend === 'up' ? 'text-stamp-green' : 'text-stamp-red'}`}>
-          {trend === 'up' ? <TrendingUp size={12} /> : <TrendingDown size={12} />}
-          {trendValue > 0 ? '+' : ''}{trendValue}%
-        </div>
-      )}
-    </div>
-
+    <p className="text-2xs text-ink-fade font-semibold mb-2.5">{label}</p>
+    <p className={`text-3xl font-semibold leading-none ${tone ? TONES[tone] : 'text-ink'}`}>{value}</p>
     {sub && <p className="text-2xs text-ink-fade mt-1.5">{sub}</p>}
   </div>
 )
