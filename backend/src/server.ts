@@ -3,7 +3,7 @@ import type { NextFunction, Request, Response } from "express";
 import cors from "cors";
 
 import { initializeDatabase, pool } from "./configs/db";
-import { CORS_ORIGIN, GROQ_MODEL, NODE_ENV, PORT, TRUST_PROXY, validateEnv } from "./configs/env";
+import { CORS_ORIGIN, GROQ_MODEL, NODE_ENV, PORT, TRUST_PROXY, UPLOAD_DIR, validateEnv } from "./configs/env";
 import logger from "./configs/logger";
 import { apiLimiter } from "./middleware/rateLimit";
 import routes from "./routes/index";
@@ -19,6 +19,22 @@ if (TRUST_PROXY) app.set("trust proxy", /^\d+$/.test(TRUST_PROXY) ? Number(TRUST
 // Middleware
 app.use(cors(CORS_ORIGIN ? { origin: CORS_ORIGIN.split(",").map((o) => o.trim()) } : undefined));
 app.use(express.json({ limit: "100kb" }));
+
+// Product images. File names are random UUIDs and never change, so they can be cached forever.
+app.use(
+  "/uploads",
+  express.static(UPLOAD_DIR, {
+    index: false,
+    dotfiles: "ignore",
+    maxAge: "365d",
+    immutable: true,
+    setHeaders: (res) => {
+      res.setHeader("X-Content-Type-Options", "nosniff");
+      // Lets the frontend (another origin in dev) show these even if helmet is added later
+      res.setHeader("Cross-Origin-Resource-Policy", "cross-origin");
+    },
+  })
+);
 
 // Import routes
 app.use("/api", apiLimiter(), routes);

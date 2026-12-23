@@ -25,3 +25,8 @@ export const aiLimiter = () =>
 /** LLM-backed admin helper (description generation). */
 export const generationLimiter = () =>
   limiter(envInt("RATE_LIMIT_GENERATE_PER_MIN", 10), "Too many generation requests, please wait a minute");
+
+
+/** Image uploads: each one is decoded and re-encoded by sharp, which is CPU heavy. */
+export const uploadLimiter = () =>
+  limiter(envInt("RATE_LIMIT_UPLOAD_PER_MIN", 30), "Too many image uploads, please wait a minute");

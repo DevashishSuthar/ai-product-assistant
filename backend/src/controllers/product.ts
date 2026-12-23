@@ -3,6 +3,8 @@ import * as service from "../services/product";
 import logger from '../configs/logger';
 import { isUuid, parsePagination, parseProductInput } from '../utils/validation';
 import { isUniqueViolation } from '../utils/dbErrors';
+import { toProductDto } from '../utils/productDto';
+import { removeAllImageFiles } from './productImage';
 
 const SKU_CONSTRAINT = "products_sku_unique";
 const duplicateSku = (res: Response) =>
@@ -14,7 +16,7 @@ export const createProduct = async (req: Request, res: Response) => {
 
     try {
         const product = await service.createProduct(data!);
-        res.status(201).json(product);
+        res.status(201).json(toProductDto(product));
     } catch (error) {
         if (isUniqueViolation(error, SKU_CONSTRAINT)) {
             return duplicateSku(res);
@@ -35,10 +37,11 @@ export const getAllProducts = async (req: Request, res: Response) => {
 
     try {
         if (pagination) {
-            return res.json(await service.listProducts({ status, ...pagination }));
+            const page = await service.listProducts({ status, ...pagination });
+            return res.json({ ...page, items: page.items.map(toProductDto) });
         }
         const products = await service.getAllProducts(status);
-        res.json(products);
+        res.json(products.map(toProductDto));
     } catch (error) {
         logger.error(error, "Error fetching products");
         res.status(500).json({ error: "Failed to fetch products" });
@@ -52,7 +55,7 @@ export const getProductById = async (req: Request, res: Response) => {
     try {
         const product = await service.getProductById(id);
         if (!product) return res.status(404).json({ error: "Product not found" });
-        res.json(product);
+        res.json(toProductDto(product));
     } catch (error) {
         logger.error(error, "Error fetching product");
         res.status(500).json({ error: "Failed to fetch product" });
@@ -69,7 +72,7 @@ export const updateProduct = async (req: Request, res: Response) => {
     try {
         const product = await service.updateProduct(id, data!);
         if (!product) return res.status(404).json({ error: "Product not found" });
-        res.json(product);
+        res.json(toProductDto(product));
     } catch (error) {
         if (isUniqueViolation(error, SKU_CONSTRAINT)) {
             return duplicateSku(res);
@@ -86,7 +89,9 @@ export const deleteProduct = async (req: Request, res: Response) => {
     try {
         const product = await service.deleteProduct(id);
         if (!product) return res.status(404).json({ error: "Product not found" });
-        res.json({ message: "Product deleted", product });
+        // The row is gone; its image files are cleaned up in the background
+        void removeAllImageFiles(product.images);
+        res.json({ message: "Product deleted", product: toProductDto(product) });
     } catch (error) {
         logger.error(error, "Error deleting product");
         res.status(500).json({ error: "Failed to delete product" });
