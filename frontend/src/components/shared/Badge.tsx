@@ -1,11 +1,11 @@
-import { Circle, Clock, AlertTriangle, X, Trophy, Star, Sparkles, Tag } from 'lucide-react'
+import { Circle, Clock, AlertTriangle, X } from 'lucide-react'
 import type { ReactNode } from 'react'
 
-// Product label variants
-export type ProductLabel = 'bestseller' | 'top-rated' | 'new' | 'sale'
+// Publishing state of a product or policy
+export type PublishStatus = 'active' | 'draft'
 // System status variants
 export type Status = 'indexed' | 'not-indexed' | 'pending' | 'failed' | 'healthy' | 'degraded' | 'down'
-export type BadgeVariant = ProductLabel | Status
+export type BadgeVariant = PublishStatus | Status
 
 interface BadgeConfig {
   icon?: ReactNode
@@ -14,11 +14,9 @@ interface BadgeConfig {
 }
 
 const BADGE_MAP: Record<BadgeVariant, BadgeConfig> = {
-  // Product labels
-  bestseller: { icon: <Trophy size={9} />, label: 'Bestseller', className: 'text-paper-kraft-darker bg-paper-kraft/10' },
-  'top-rated': { icon: <Star size={9} />, label: 'Top Rated', className: 'text-stamp-green bg-stamp-green/10' },
-  new: { icon: <Sparkles size={9} />, label: 'New', className: 'text-stamp-blue bg-stamp-blue/10' },
-  sale: { icon: <Tag size={9} />, label: 'Sale', className: 'text-stamp-red bg-stamp-red/10' },
+  // Publishing state
+  active: { label: 'Active', className: 'text-stamp-green border border-stamp-green/40' },
+  draft: { label: 'Draft', className: 'text-ink-fade border border-line' },
   // System status
   indexed: { icon: <Circle size={7} className="fill-current" />, label: 'Indexed', className: 'text-stamp-green bg-stamp-green/10' },
   'not-indexed': { icon: <X size={9} />, label: 'Not indexed', className: 'text-stamp-red bg-stamp-red/10' },

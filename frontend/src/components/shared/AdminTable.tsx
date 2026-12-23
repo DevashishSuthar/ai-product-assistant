@@ -14,7 +14,7 @@ export const Th = ({ children, className }: { children?: ReactNode; className?: 
 
 export const Tr = ({ children, onClick, className }: { children: ReactNode; onClick?: () => void; className?: string }) => (
   <tr
-    className={`group rule-dashed border-b border-line even:bg-white/[0.02] ${onClick ? 'cursor-pointer hover:bg-white/[0.04]' : ''} ${className ?? ''}`}
+    className={`group border-b border-line even:bg-white/[0.02] ${onClick ? 'cursor-pointer hover:bg-white/[0.04]' : ''} ${className ?? ''}`}
     onClick={onClick}
   >
     {children}
