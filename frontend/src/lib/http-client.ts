@@ -1,182 +1,127 @@
 const API_CONFIG = {
   baseURL: import.meta.env.VITE_API_URL || 'http://localhost:3000',
-  timeout: 30000, // 30 seconds
-} as const;
+  timeout: 30_000,
+} as const
 
-export interface RequestInit extends globalThis.RequestInit {
-  headers?: Record<string, string>;
-}
-
-export interface FetchOptions extends RequestInit {
-  timeout?: number;
+export interface FetchOptions extends Omit<RequestInit, 'headers'> {
+  headers?: Record<string, string>
+  /** Milliseconds to wait for the server to start answering (headers), not for a stream to finish. */
+  timeout?: number
 }
 
 export class ApiError extends Error {
-  readonly status: number;
+  readonly status: number
   /** Set by the API when one specific field caused the failure (e.g. a duplicate SKU). */
-  readonly field?: string;
+  readonly field?: string
 
   constructor(message: string, status: number, field?: string) {
-    super(message);
-    this.name = 'ApiError';
-    this.status = status;
-    this.field = field;
+    super(message)
+    this.name = 'ApiError'
+    this.status = status
+    this.field = field
   }
+}
+
+const isAbortError = (e: unknown) => e instanceof DOMException && e.name === 'AbortError'
+
+/** Turns a non-2xx response into an ApiError, using the API's `{ error, field }` body when it has one. */
+const toApiError = async (response: Response): Promise<ApiError> => {
+  const body = (await response.json().catch(() => ({}))) as { error?: string; field?: string }
+  return new ApiError(body.error || `HTTP ${response.status} ${response.statusText}`, response.status, body.field)
 }
 
 export class HttpClient {
-  private baseURL: string;
-  private defaultTimeout: number;
+  private readonly baseURL: string
+  private readonly defaultTimeout: number
 
-  constructor(baseURL: string, defaultTimeout: number = 30000) {
-    this.baseURL = baseURL;
-    this.defaultTimeout = defaultTimeout;
+  // Plain fields, not constructor parameter properties: tsconfig has erasableSyntaxOnly on
+  constructor(baseURL: string, defaultTimeout: number = API_CONFIG.timeout) {
+    this.baseURL = baseURL
+    this.defaultTimeout = defaultTimeout
   }
 
-  // Generic request method
-  async request<T>(
-    path: string,
-    options?: FetchOptions
-  ): Promise<T> {
-    const url = `${this.baseURL}${path}`;
-    const timeout = options?.timeout ?? this.defaultTimeout;
-
-    const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), timeout);
+  /**
+   * fetch() with a timeout for the response headers. A caller's own `signal` (e.g. "Clear chat"
+   * during a stream) also cancels the request; that case rethrows the original AbortError so the
+   * caller can tell "I cancelled" apart from "the server was too slow".
+   */
+  private async fetchWithTimeout(path: string, init: FetchOptions, extraHeaders: Record<string, string>) {
+    const { timeout = this.defaultTimeout, headers, signal: callerSignal, ...rest } = init
+    const timeoutController = new AbortController()
+    const timer = setTimeout(() => timeoutController.abort(), timeout)
+    const signal = callerSignal ? AbortSignal.any([callerSignal, timeoutController.signal]) : timeoutController.signal
 
     try {
-      const response = await fetch(url, {
-        headers: {
-          'Content-Type': 'application/json',
-          ...options?.headers,
-        },
-        ...options,
-        signal: controller.signal,
-      });
-
-      clearTimeout(timeoutId);
-
-      if (!response.ok) {
-        const body = await response.json().catch(() => ({}));
-        const errorMessage =
-          (body as { error?: string }).error ||
-          `HTTP ${response.status} ${response.statusText}`;
-        throw new ApiError(errorMessage, response.status, (body as { field?: string }).field);
-      }
-
-      return response.json() as Promise<T>;
+      const response = await fetch(`${this.baseURL}${path}`, {
+        ...rest,
+        headers: { ...extraHeaders, ...headers },
+        signal,
+      })
+      if (!response.ok) throw await toApiError(response)
+      return response
     } catch (error) {
-      clearTimeout(timeoutId);
-      if (error instanceof Error && error.name === 'AbortError') {
-        throw new Error(`Request timeout after ${timeout}ms`);
+      if (isAbortError(error) && timeoutController.signal.aborted && !callerSignal?.aborted) {
+        throw new Error(`Request timeout after ${timeout}ms`)
       }
-      throw error;
+      throw error
+    } finally {
+      clearTimeout(timer)
     }
   }
 
-  // GET request
-  get<T>(path: string, options?: FetchOptions): Promise<T> {
-    return this.request<T>(path, {
-      ...options,
-      method: 'GET',
-    });
+  async request<T>(path: string, options: FetchOptions = {}): Promise<T> {
+    // A FormData body needs the browser to set the multipart Content-Type (with its boundary)
+    const isForm = typeof FormData !== 'undefined' && options.body instanceof FormData
+    const response = await this.fetchWithTimeout(path, options, isForm ? {} : { 'Content-Type': 'application/json' })
+    return response.json() as Promise<T>
   }
 
-  // POST request
-  post<T>(path: string, data?: unknown, options?: FetchOptions): Promise<T> {
-    return this.request<T>(path, {
-      ...options,
-      method: 'POST',
-      body: data ? JSON.stringify(data) : undefined,
-    });
+  get<T>(path: string, options?: FetchOptions) {
+    return this.request<T>(path, { ...options, method: 'GET' })
   }
 
-  // PUT request
-  put<T>(path: string, data?: unknown, options?: FetchOptions): Promise<T> {
-    return this.request<T>(path, {
-      ...options,
-      method: 'PUT',
-      body: data ? JSON.stringify(data) : undefined,
-    });
+  post<T>(path: string, data?: unknown, options?: FetchOptions) {
+    return this.request<T>(path, { ...options, method: 'POST', body: data ? JSON.stringify(data) : undefined })
   }
 
-  // PATCH request
-  patch<T>(path: string, data?: unknown, options?: FetchOptions): Promise<T> {
-    return this.request<T>(path, {
-      ...options,
-      method: 'PATCH',
-      body: data ? JSON.stringify(data) : undefined,
-    });
+  put<T>(path: string, data?: unknown, options?: FetchOptions) {
+    return this.request<T>(path, { ...options, method: 'PUT', body: data ? JSON.stringify(data) : undefined })
   }
 
-  // DELETE request
-  delete<T>(path: string, options?: FetchOptions): Promise<T> {
-    return this.request<T>(path, {
-      ...options,
-      method: 'DELETE',
-    });
+  patch<T>(path: string, data?: unknown, options?: FetchOptions) {
+    return this.request<T>(path, { ...options, method: 'PATCH', body: data ? JSON.stringify(data) : undefined })
   }
 
-  // POST request with streaming response
-  async *stream(
-    path: string,
-    data?: unknown,
-    options?: FetchOptions
-  ): AsyncGenerator<string, void, unknown> {
-    const url = `${this.baseURL}${path}`;
-    const timeout = options?.timeout ?? this.defaultTimeout;
+  delete<T>(path: string, options?: FetchOptions) {
+    return this.request<T>(path, { ...options, method: 'DELETE' })
+  }
 
-    const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), timeout);
+  /** Multipart upload (e.g. product images). Longer timeout: phone photos are several MB. */
+  upload<T>(path: string, form: FormData, options?: FetchOptions) {
+    return this.request<T>(path, { timeout: 60_000, ...options, method: 'POST', body: form })
+  }
 
+  /** POST whose response body is read as it arrives. Yields decoded text chunks. */
+  async *stream(path: string, data?: unknown, options?: FetchOptions): AsyncGenerator<string, void, unknown> {
+    const response = await this.fetchWithTimeout(
+      path,
+      { ...options, method: 'POST', body: data ? JSON.stringify(data) : undefined },
+      { 'Content-Type': 'application/json' },
+    )
+    if (!response.body) throw new Error('Response body is empty')
+
+    const reader = response.body.getReader()
+    const decoder = new TextDecoder()
     try {
-      const response = await fetch(url, {
-        ...options,
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          ...options?.headers,
-        },
-        body: data ? JSON.stringify(data) : undefined,
-        signal: controller.signal,
-      });
-
-      clearTimeout(timeoutId);
-
-      if (!response.ok) {
-        throw new Error(`HTTP ${response.status} ${response.statusText}`);
+      while (true) {
+        const { done, value } = await reader.read()
+        if (done) break
+        yield decoder.decode(value, { stream: true })
       }
-
-      if (!response.body) {
-        throw new Error('Response body is empty');
-      }
-
-      const reader = response.body.getReader();
-      const decoder = new TextDecoder();
-
-      try {
-        while (true) {
-          const { done, value } = await reader.read();
-          if (done) break;
-
-          const chunk = decoder.decode(value, { stream: true });
-          yield chunk;
-        }
-      } finally {
-        reader.releaseLock();
-      }
-    } catch (error) {
-      clearTimeout(timeoutId);
-      if (error instanceof Error && error.name === 'AbortError') {
-        throw new Error(`Request timeout after ${timeout}ms`);
-      }
-      throw error;
+    } finally {
+      reader.releaseLock()
     }
   }
 }
 
-// Global HTTP client instance
-export const httpClient = new HttpClient(
-  API_CONFIG.baseURL,
-  API_CONFIG.timeout
-);
+export const httpClient = new HttpClient(API_CONFIG.baseURL, API_CONFIG.timeout)

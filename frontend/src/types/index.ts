@@ -5,16 +5,6 @@
 export type AdminTab = 'overview' | 'products' | 'policies' | 'embeddings' | 'logs' | 'debug';
 
 /**
- * Component-specific types
- */
-export interface RetrievalChunk {
-  productId: string;
-  productName: string;
-  content: string;
-  score: number;
-}
-
-/**
  * Re-export all API types for convenience
  */
 export type {
@@ -25,5 +15,6 @@ export type {
   AdminStats,
   SearchResult,
   PolicySource,
+  ToolStep,
   DebugResult
 } from './api';

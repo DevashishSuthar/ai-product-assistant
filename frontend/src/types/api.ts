@@ -12,6 +12,13 @@ export type EmbeddingStatus = 'pending' | 'indexed' | 'failed';
 export type SizeStock = Record<string, number>;
 
 
+/** One product photo. `url` is the full-size image, `thumbUrl` a ~400px version for lists and cards. */
+export interface ProductImage {
+  id: string;
+  url: string;
+  thumbUrl: string;
+}
+
 export interface Product {
   id: string;
   sku: string;
@@ -23,6 +30,8 @@ export interface Product {
   fit: string | null;
   material: string | null;
   sizeStock: SizeStock;
+  /** Main image first. Managed through the image endpoints, not through ProductInput. */
+  images: ProductImage[];
   status: ProductStatus;
   embeddingStatus?: EmbeddingStatus;
   aiDescription?: string;
@@ -146,18 +155,24 @@ export interface PolicySource {
   score: number;
 }
 
+/** One lookup the assistant made while answering (live stock, filtered search, compare). */
+export interface ToolStep {
+  id: string;
+  name: string;
+  /** Human text, e.g. "Checking stock: Cargo Pants (size M)". */
+  label: string;
+  status: 'running' | 'done' | 'error';
+  summary?: string;
+}
+
 export type ChatStreamEvent =
   | { type: 'sources'; results: SearchResult[] }
   | { type: 'policies'; results: PolicySource[] }
+  | { type: 'tool'; step: ToolStep }
   | { type: 'token'; token: string }
   | { type: 'done' };
 
-export interface SearchResponse {
-  query: string;
-  results: SearchResult[];
-}
-
-// Debug Typesˀ
+// Debug Types
 
 export interface DebugResult {
   rank: number;
@@ -199,7 +214,11 @@ export interface ChatMessage {
   timestamp: string;
   sources?: MessageSource[];
   policies?: PolicySource[];
+  /** Lookups the assistant ran for this answer, in order. */
+  steps?: ToolStep[];
   reasoning?: string;
+  /** The request failed before any text arrived. Kept out of the history sent back to the model. */
+  failed?: boolean;
 }
 
 export type ChatHistoryMessage = {
