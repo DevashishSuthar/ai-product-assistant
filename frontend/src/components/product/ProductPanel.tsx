@@ -1,8 +1,10 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Search, X } from 'lucide-react'
 import type { Product } from '../../types/api'
 import { useCatalog } from '../../context/catalog'
-import { formatPrice, PRICE_FILTER_CAPS } from '../../lib/currency'
+import { formatPrice, PRICE_FILTER_CAPS, unique } from '../../lib/utils'
+import { EmptyState } from '../shared/States'
+import ProductCard from './ProductCard'
 import ProductDetailModal from './ProductDetailModal'
 
 type Filter = { id: string; label: string; test: (p: Product) => boolean }
@@ -17,12 +19,15 @@ const buildFilters = (products: Product[]): Filter[] => [
     test: (p: Product) => p.price < cap,
   })),
   // Categories come from the catalog itself, so the chips never go stale
-  ...Array.from(new Set(products.map(p => p.category))).map(category => ({
+  ...unique(products.map(p => p.category)).map(category => ({
     id: `cat-${category}`,
     label: category,
     test: (p: Product) => p.category === category,
   })),
 ]
+
+// Two columns in the 400px sidebar, more when the panel takes the full width on small screens
+const GRID = 'grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-2 gap-3 content-start'
 
 /** Browse-only catalog. The chat shows its own product suggestions inline; this panel is never replaced. */
 const ProductPanel = () => {
@@ -30,9 +35,9 @@ const ProductPanel = () => {
   const [activeFilterId, setActiveFilterId] = useState('all')
   const [viewProduct, setViewProduct] = useState<Product | null>(null)
 
-  const filters = buildFilters(products)
+  const filters = useMemo(() => buildFilters(products), [products])
   const activeFilter = filters.find(f => f.id === activeFilterId) ?? ALL_FILTER
-  const filtered = products.filter(activeFilter.test)
+  const filtered = useMemo(() => products.filter(activeFilter.test), [products, activeFilter])
   const loadFailed = error && products.length === 0
 
   return (
@@ -62,43 +67,34 @@ const ProductPanel = () => {
           </div>
         </div>
 
-        <div className="flex-1 overflow-y-auto p-4 flex flex-col gap-3">
+        <div className="flex-1 overflow-y-auto p-4">
           {loading ? (
-            Array.from({ length: 4 }).map((_, i) => (
-              <div key={i} className="rounded-xl bg-carbon p-4 skeleton h-[104px]" aria-hidden="true" />
-            ))
+            <div className={GRID} aria-hidden="true">
+              {Array.from({ length: 4 }, (_, i) => (
+                <div key={i} className="rounded-xl bg-carbon skeleton aspect-[4/6]" />
+              ))}
+            </div>
           ) : loadFailed ? (
-            <div role="alert" className="flex flex-col items-center justify-center h-full gap-2 text-center">
-              <X size={22} className="text-ink-faint" aria-hidden="true" />
-              <p className="text-sm text-ink">Couldn't load products</p>
-              <p className="text-xs text-ink-fade">Please check your connection and try again.</p>
+              <div role="alert">
+                <EmptyState icon={X} title="Couldn't load products">
+                  <p className="text-xs">Please check your connection and try again.</p>
+                </EmptyState>
             </div>
           ) : filtered.length === 0 ? (
-            <div className="flex flex-col items-center justify-center h-full gap-2 text-center">
-              <Search size={22} className="text-ink-faint" aria-hidden="true" />
-              <p className="text-sm text-ink">No products match this filter</p>
+                <EmptyState icon={Search} title="No products match this filter">
               <button
                     onClick={() => setActiveFilterId('all')}
                 className="text-xs text-mist underline cursor-pointer bg-transparent border-none"
               >
                 Show all products
               </button>
-            </div>
+                </EmptyState>
           ) : (
-            filtered.map(p => (
-              <button
-                key={p.id}
-                onClick={() => setViewProduct(p)}
-                className="text-left rounded-xl bg-carbon p-4 shadow-card cursor-pointer border-none hover:bg-obsidian active:scale-[0.99] w-full"
-              >
-                <div className="flex items-start justify-between gap-3 mb-1.5">
-                  <span className="text-sm font-medium text-ink leading-snug">{p.name}</span>
-                  <span className="text-xs text-ink-fade rounded-xs bg-white/5 px-1.5 py-0.5 shrink-0">{p.category}</span>
-                </div>
-                <span className="block text-xs text-ink-fade leading-relaxed line-clamp-2 mb-3">{p.description}</span>
-                <span className="block text-sm text-ink num">{formatPrice(p.price)}</span>
-              </button>
-            ))
+                  <div className={GRID}>
+                    {filtered.map(p => (
+                      <ProductCard key={p.id} product={p} onSelect={setViewProduct} />
+                    ))}
+                  </div>
           )}
         </div>
       </aside>

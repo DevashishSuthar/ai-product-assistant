@@ -1,14 +1,19 @@
 import { useState, useEffect } from 'react'
-import { Plus, Pencil, Trash2, Package, Loader2 } from 'lucide-react'
+import { Plus, Pencil, Trash2, Package } from 'lucide-react'
 
 import { productService } from '../../services/product'
-import { type Product, type ProductInput } from '../../types/api'
-import { AdminTable, Th, Tr, Td } from '../shared/AdminTable'
-import Pagination from '../shared/Pagination'
-import ProductForm from './ProductForm'
+import type { Product, ProductInput } from '../../types/api'
 import { useCatalog } from '../../context/catalog'
-import { stockSummary } from '../../lib/stock'
-import { formatPrice } from '../../lib/currency'
+import { formatPrice, getErrorMessage, isSoldOut, stockSummary } from '../../lib/utils'
+import { AdminTable, Th, Tr, Td } from '../shared/AdminTable'
+import Alert from '../shared/Alert'
+import Badge from '../shared/Badge'
+import Button from '../shared/Button'
+import ConfirmDialog from '../shared/ConfirmDialog'
+import Pagination from '../shared/Pagination'
+import { EmptyState, LoadingState } from '../shared/States'
+import ProductImage from '../product/ProductImage'
+import ProductForm from './ProductForm'
 
 const ProductsTab = () => {
   const [products, setProducts] = useState<Product[]>([])
@@ -22,6 +27,8 @@ const ProductsTab = () => {
   const [editing, setEditing] = useState<Product | null>(null)
   const [deleteTarget, setDeleteTarget] = useState<Product | null>(null)
   const [deleting, setDeleting] = useState(false)
+  // Shown in the dialog when a new product was saved but some of its images could not be uploaded
+  const [formNotice, setFormNotice] = useState<string | null>(null)
   // Bumped to refetch the current page after create / delete
   const [reloadKey, setReloadKey] = useState(0)
   // Keeps the shopper catalog (chat suggestions, sidebar) in sync after admin changes
@@ -42,7 +49,7 @@ const ProductsTab = () => {
         if (res.page !== page) setPage(res.page)
       })
       .catch((e: unknown) => {
-        if (!cancelled) setError(e instanceof Error ? e.message : 'Failed to load products')
+        if (!cancelled) setError(getErrorMessage(e, 'Failed to load products'))
       })
       .finally(() => { if (!cancelled) setLoading(false) })
     return () => { cancelled = true }
@@ -69,26 +76,55 @@ const ProductsTab = () => {
 
   const openCreate = () => {
     setEditing(null)
+    setFormNotice(null)
     setModalMode('create')
   }
 
   const openEdit = (p: Product) => {
     setEditing(p)
+    setFormNotice(null)
     setModalMode('edit')
   }
 
-  const closeModal = () => { setModalMode(null); setEditing(null) }
+  const closeModal = () => { setModalMode(null); setEditing(null); setFormNotice(null) }
+
+  /** Image changes in the dialog are saved immediately, so keep the table and the catalog in step. */
+  const replaceProduct = (updated: Product) => {
+    setProducts(prev => prev.map(p => (p.id === updated.id ? updated : p)))
+    void refreshCatalog()
+  }
 
   // Errors are thrown on purpose: ProductForm shows them under the right field
-  const handleSubmit = async (payload: ProductInput) => {
+  const handleSubmit = async (payload: ProductInput, newImages: File[]) => {
     if (modalMode === 'create') {
-      await productService.create(payload)
+      let created = await productService.create(payload)
+
+      // The product exists now, so the images picked in the dialog can be uploaded to it
+      const failed: string[] = []
+      for (const file of newImages) {
+        try {
+          created = await productService.uploadImage(created.id, file)
+        } catch (e) {
+          failed.push(`${file.name} (${getErrorMessage(e, 'upload failed')})`)
+        }
+      }
+
       // New products sort first, so jump to page 1 (or just reload if already there)
       if (page === 1) reload()
       else goToPage(1)
+
+      if (failed.length > 0) {
+        void refreshCatalog()
+        // Keep the dialog open, now editing the saved product, so the missing images can be added again.
+        // Returning (not throwing) matters: the product IS saved, and saving again would duplicate its SKU.
+        setFormNotice(`Product saved, but ${failed.length} image(s) could not be uploaded: ${failed.join('; ')}. Add them again below.`)
+        setEditing(created)
+        setModalMode('edit')
+        return
+      }
     } else if (editing) {
       const updated = await productService.update(editing.id, payload)
-      setProducts(prev => prev.map(p => p.id === updated.id ? updated : p))
+      setProducts(prev => prev.map(p => (p.id === updated.id ? updated : p)))
     }
     void refreshCatalog()
     closeModal()
@@ -103,7 +139,8 @@ const ProductsTab = () => {
       setDeleteTarget(null)
       reload() // refills the page from the next row and updates the total
     } catch (e: unknown) {
-      setError(e instanceof Error ? e.message : 'Failed to delete')
+      setError(getErrorMessage(e, 'Failed to delete'))
+      setDeleteTarget(null)
     } finally {
       setDeleting(false)
     }
@@ -111,7 +148,6 @@ const ProductsTab = () => {
 
   return (
     <div className="flex-1 h-full overflow-y-auto p-6">
-      {/* Header */}
       <div className="flex items-center justify-between mb-5">
         <div>
           <h2 className="text-sm font-semibold text-ink">All products</h2>
@@ -119,42 +155,28 @@ const ProductsTab = () => {
             {loading && total === 0 ? 'Loading…' : `${total} product${total !== 1 ? 's' : ''}`}
           </p>
         </div>
-        <button
-          onClick={openCreate}
-          className="flex items-center gap-1.5 px-3 py-1.5 bg-transparent border border-stamp-red text-stamp-red text-xs font-semibold font-display rounded-md -rotate-1 cursor-pointer hover:bg-stamp-red/5 transition-colors"
-        >
-          <Plus size={13} /> New Entry
-        </button>
+        <Button variant="primary" onClick={openCreate}>
+          <Plus size={13} aria-hidden="true" /> New product
+        </Button>
       </div>
 
-      {/* Error banner */}
-      {error && (
-        <div className="mb-4 px-4 py-3 bg-stamp-red/8 border border-stamp-red/40 rounded-md text-xs text-stamp-red flex items-center justify-between">
-          {error}
-          <button onClick={() => setError(null)} className="text-stamp-red/60 hover:text-stamp-red ml-4">✕</button>
-        </div>
-      )}
+      {error && <Alert onDismiss={() => setError(null)} className="mb-4">{error}</Alert>}
 
-      {/* Table */}
       <div className="border border-line rounded-md overflow-x-auto bg-paper-thermal shadow-card">
         {loading && products.length === 0 ? (
-          <div className="flex items-center justify-center py-16 gap-2 text-ink-fade text-sm">
-            <Loader2 size={16} className="animate-spin text-stamp-blue" />
-            Loading products…
-          </div>
+          <LoadingState label="Loading products…" />
         ) : products.length === 0 ? (
-            <div className="flex flex-col items-center justify-center py-16 text-ink-fade">
-              <Package size={30} className="mb-3 text-ink-faint" />
-            <p className="text-sm">No products yet</p>
-              <button onClick={openCreate} className="mt-3 text-xs text-stamp-blue hover:text-ink underline underline-offset-2">
+            <EmptyState icon={Package} title="No products yet">
+              <button onClick={openCreate} className="mt-1 text-xs text-stamp-blue hover:text-ink underline underline-offset-2 bg-transparent border-none cursor-pointer">
               Add your first product
             </button>
-          </div>
+            </EmptyState>
         ) : (
               <div className={loading ? 'opacity-60 transition-opacity' : 'transition-opacity'} aria-busy={loading}>
                 <AdminTable>
                   <thead>
                     <tr className="bg-card">
+                      <Th className="w-14">Image</Th>
                       <Th>Name</Th>
                       <Th>SKU</Th>
                       <Th>Category</Th>
@@ -168,40 +190,33 @@ const ProductsTab = () => {
                   <tbody>
                     {products.map(p => (
                       <Tr key={p.id}>
-                        <Td className="font-medium text-ink max-w-45 truncate">{p.name}</Td>
+                    <Td>
+                      <ProductImage
+                        src={p.images[0]?.thumbUrl}
+                        alt=""
+                        iconSize={14}
+                        className="h-12 w-10 rounded-md border border-line"
+                      />
+                    </Td>
+                    <Td className="font-medium text-ink max-w-45 truncate">{p.name}</Td>
                     <Td className="num text-2xs text-ink-fade whitespace-nowrap">{p.sku || '—'}</Td>
                     <Td>
                       <span className="inline-block px-2 py-0.5 bg-accent-blue-subtle text-stamp-blue text-2xs font-medium rounded-md border border-line">
                         {p.category || '—'}
                       </span>
                     </Td>
-                    <Td className="text-stamp-blue font-medium">
-                      {p.price != null ? formatPrice(p.price) : '—'}
-                    </Td>
-                    <Td className={`text-xs ${stockSummary(p.sizeStock) === 'Sold out' ? 'text-stamp-red' : 'text-ink-fade'}`}>
-                      {stockSummary(p.sizeStock)}
-                    </Td>
-                    <Td>
-                      <span className={`inline-block px-2 py-0.5 text-2xs font-medium rounded-md border ${p.status === 'active' ? 'text-stamp-green border-stamp-green/40' : 'text-ink-fade border-line'
-                        }`}>
-                        {p.status === 'active' ? 'Active' : 'Draft'}
-                      </span>
-                    </Td>
+                    <Td className="text-stamp-blue font-medium">{formatPrice(p.price)}</Td>
+                    <Td className={isSoldOut(p.sizeStock) ? 'text-stamp-red' : 'text-ink-fade'}>{stockSummary(p.sizeStock)}</Td>
+                    <Td><Badge variant={p.status} /></Td>
                     <Td className="text-ink-fade max-w-65 truncate">{p.description || '—'}</Td>
                     <Td>
                       <div className="flex items-center justify-end gap-1.5 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 [@media(hover:none)]:opacity-100 transition-opacity">
-                        <button
-                          onClick={() => openEdit(p)}
-                          className="flex items-center gap-1 px-2 py-1 text-2xs font-medium bg-paper-thermal hover:bg-paper-thermal-edge text-ink-fade hover:text-ink rounded-md border border-line transition-colors"
-                        >
-                          <Pencil size={11} /> Edit
-                        </button>
-                        <button
-                          onClick={() => setDeleteTarget(p)}
-                          className="flex items-center gap-1 px-2 py-1 text-2xs font-medium bg-stamp-red/8 hover:bg-stamp-red/15 text-stamp-red rounded-md border border-stamp-red/25 transition-colors"
-                        >
-                          <Trash2 size={11} /> Delete
-                        </button>
+                        <Button variant="ghost" size="xs" onClick={() => openEdit(p)}>
+                          <Pencil size={11} aria-hidden="true" /> Edit
+                        </Button>
+                        <Button variant="danger-ghost" size="xs" onClick={() => setDeleteTarget(p)}>
+                          <Trash2 size={11} aria-hidden="true" /> Delete
+                        </Button>
                       </div>
                     </Td>
                   </Tr>
@@ -224,44 +239,22 @@ const ProductsTab = () => {
         )}
       </div>
 
-      {/* Create / Edit dialog (react-hook-form + zod) */}
       {modalMode && (
         <ProductForm
           key={editing?.id ?? 'new'}
           mode={modalMode}
           product={editing}
+          notice={formNotice}
+          onProductChanged={replaceProduct}
           onSubmit={handleSubmit}
           onClose={closeModal}
         />
       )}
 
-      {/* Delete confirmation */}
       {deleteTarget && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center">
-          <div className="absolute inset-0 bg-black/70 backdrop-blur-[2px]" onClick={() => setDeleteTarget(null)} />
-          <div className="relative z-10 w-full max-w-sm bg-card shadow-modal p-6">
-            <span className="index-card-rule" aria-hidden="true" />
-            <h3 className="font-display text-lg font-semibold text-ink mb-2">Delete Product</h3>
-            <p className="text-xs text-ink-fade leading-relaxed">
-              Are you sure you want to delete <span className="text-ink font-medium">"{deleteTarget.name}"</span>? This action cannot be undone.
-            </p>
-            <div className="flex gap-2 mt-5 justify-end">
-              <button
-                onClick={() => setDeleteTarget(null)}
-                className="px-4 py-2 text-xs font-semibold font-display text-ink border border-smoke bg-transparent hover:bg-ink/5 rounded-md transition-colors"
-              >
-                Cancel
-              </button>
-              <button
-                onClick={confirmDelete}
-                disabled={deleting}
-                className="px-4 py-2 text-xs font-semibold font-display text-void bg-stamp-red hover:bg-stamp-red/90 disabled:opacity-50 disabled:cursor-not-allowed rounded-md transition-colors"
-              >
-                {deleting ? 'Deleting…' : 'Delete'}
-              </button>
-            </div>
-          </div>
-        </div>
+        <ConfirmDialog title="Delete product" busy={deleting} onConfirm={confirmDelete} onCancel={() => setDeleteTarget(null)}>
+          Are you sure you want to delete <span className="text-ink font-medium">"{deleteTarget.name}"</span>? This action cannot be undone.
+        </ConfirmDialog>
       )}
     </div>
   )

@@ -35,6 +35,20 @@ export const productService = {
   delete: (id: string) =>
     httpClient.delete<{ message: string; product: Product }>(`/api/products/${id}`),
 
+  // Product images. Each call returns the updated product, so the caller can replace its copy.
+  uploadImage: (id: string, file: File) => {
+    const form = new FormData()
+    form.append('image', file)
+    return httpClient.upload<Product>(`/api/products/${id}/images`, form)
+  },
+
+  deleteImage: (id: string, imageId: string) =>
+    httpClient.delete<Product>(`/api/products/${id}/images/${imageId}`),
+
+  // `order` = every image id of the product; the first one becomes the main image
+  reorderImages: (id: string, order: string[]) =>
+    httpClient.put<Product>(`/api/products/${id}/images/order`, { order }),
+
   // Generate AI description for a product
   generateAIDescription: (request: GenerateAIDescriptionRequest) =>
     httpClient.post<GenerateAIDescriptionResponse>('/api/products/ai/generate-description', request),
